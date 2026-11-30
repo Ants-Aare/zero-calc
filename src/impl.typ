@@ -3,3 +3,4 @@
 #import "utility-display.typ"
 #import "arithmetic.typ"
 #import "operations.typ"
+#import "help.typ"

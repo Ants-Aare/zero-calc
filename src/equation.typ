@@ -30,7 +30,27 @@
   out.join()
 }
 
-#let define(math-equation) = {
+/// Turns a math equation into a function of its variables, which calculates with zcalc.
+///
+/// Call the returned function with the variables as named arguments. Variable
+/// names are taken from the math: $m$ is `m`, $K_M$ is `K-M`, $Delta x$ is `Delta-x`,
+/// $f(x)$ is `f-x`. Numbers written in the equation are constants. A variable may
+/// itself be a function from `define`; it gets the same variables.
+/// Supported: `+ - times dot`, fractions, implicit products, powers, `sqrt`, `root`,
+/// `abs` and `|x|`, `ln`, `log`, `log_b`, `exp`, `sin cos tan`, `arcsin arccos arctan`,
+/// $pi$ and $e$. The left side of `=` is ignored.
+///
+/// ```example
+/// #let kinetic = zcalc.equation.define($E = 1/2 m v^2$)
+/// #let E = kinetic(m: zi.kg("10.0+-0.1"), v: zi.m-s("6.0+-0.2"))
+/// #zcalc.display.method(E)
+/// ```
+/// -> function
+#let define(
+  /// The equation, e.g. `$E = 1/2 m v^2$`.
+  /// -> content
+  math-equation,
+) = {
   let type = type(math-equation)
   if type == content and math-equation.func() == math.equation {
     let math-equation = math.equation(block: math-equation.block, pair-bars(math-equation.body))
@@ -44,12 +64,18 @@
 #let leaf-name(it) = utility.to-str(it).replace(utility.invisible-symbols, "").replace(utility.illegal-symbols, "-")
 
 #let functions = (
-  ln: "ln", exp: "exp", sin: "sin", cos: "cos", tan: "tan",
-  arcsin: "asin", arccos: "acos", arctan: "atan",
+  ln: "ln",
+  exp: "exp",
+  sin: "sin",
+  cos: "cos",
+  tan: "tan",
+  arcsin: "asin",
+  arccos: "acos",
+  arctan: "atan",
 )
 
-/// Convert a parsely tree into plain data. Returns (node, labels) where
-/// labels is an array of (name, content) pairs for every variable.
+// Convert a parsely tree into plain data. Returns (node, labels) where
+// labels is an array of (name, content) pairs for every variable.
 #let to-data(node) = {
   let many(children) = {
     let nodes = ()
@@ -107,26 +133,37 @@
   panic("cannot convert `" + head + "` into a tree")
 }
 
-/// Variable names of a tree in order of first appearance.
+// Variable names of a tree in order of first appearance.
 #let variable-names(node) = {
   if "var" in node { return (node.var,) }
   if "args" in node { return node.args.map(variable-names).flatten().dedup() }
   ()
 }
 
-/// The structure of a math equation as plain data, e.g. for fitting:
+/// The structure of a math equation as plain data, for tools that work with the
+/// equation itself instead of calculating it (e.g. fitting).
 ///
-///   equation.tree($v(S) = (V S)/(K_M + S)$)
+/// Returns a dictionary `(lhs, rhs, variables, labels)`: `lhs` and `rhs` are nodes
+/// (`lhs` is `none` without `=`), `variables` lists the variable names of the right
+/// side in order of appearance and `labels` maps every name to its math content.
 ///
-/// gives (lhs: (call: "v", args: ((var: "S"),)), rhs: (op: "div", args: ..),
-/// variables: ("V", "S", "K-M"), labels: (V: $V$, S: $S$, K-M: $K_M$, v: $v$)).
+/// Nodes are `(num: 2.5)`, `(var: "K-M")`, `(op: name, args: (..))` with the ops
+/// `add sub neg mul div pow sqrt root abs ln log exp sin cos tan asin acos atan`
+/// (`root` takes `(radicand, index)`, `log` takes `(value, base)`), and
+/// `(call: "f", args: (..))` for anything else written like $f(x)$.
+/// Variable names follow `zcalc.equation.define`.
 ///
-/// Nodes are (num: 2.5), (var: "K-M"), (op: name, args: (..)) with the ops
-/// add, sub, neg, mul, div, pow, sqrt, root (radicand, index), abs, ln,
-/// log (value, base), exp, sin, cos, tan, asin, acos, atan, and
-/// (call: "f", args: (..)) for anything else written like `f(x)`.
-/// Variable names follow `define`: $K_M$ is "K-M", $Delta x$ "Delta-x".
-#let tree(math-equation) = {
+/// ```example
+/// #let t = zcalc.equation.tree($v(S) = (V S)/(K_M + S)$)
+/// #repr(t.variables) \
+/// #t.rhs.op
+/// ```
+/// -> dictionary
+#let tree(
+  /// The equation, e.g. `$v(S) = (V S)/(K_M + S)$`.
+  /// -> content
+  math-equation,
+) = {
   assert(
     type(math-equation) == content and math-equation.func() == math.equation,
     message: "equation.tree: expected a math equation, got " + repr(math-equation),

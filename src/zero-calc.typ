@@ -1,4 +1,8 @@
-#import "zcalc.typ": const, pi, e, tau, inf, add, sub, abs, neg, mul, div, pow, exp, root, sqrt, log, ln, sin, cos, tan, asin, acos, atan, convert-units-to-si, set-preferred-units, convert-units, to-float, to-uncertainty
+#import "zcalc.typ": (
+  abs, acos, add, asin, atan, const, convert-units, convert-units-to-si, cos, div, e, exp, inf, ln, log, mul, neg, pi,
+  pow, root, set-preferred-units, sin, sqrt, sub, tan, tau, to-float, to-uncertainty,
+)
 #import "equation.typ"
 #import "display.typ"
+#import "help.typ": help
 #import "impl.typ"
