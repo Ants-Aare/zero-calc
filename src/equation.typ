@@ -147,10 +147,6 @@
 /// (`lhs` is `none` without `=`), `variables` lists the variable names of the right
 /// side in order of appearance and `labels` maps every name to its math content.
 ///
-/// Nodes are `(num: 2.5)`, `(var: "K-M")`, `(op: name, args: (..))` with the ops
-/// `add sub neg mul div pow sqrt root abs ln log exp sin cos tan asin acos atan`
-/// (`root` takes `(radicand, index)`, `log` takes `(value, base)`), and
-/// `(call: "f", args: (..))` for anything else written like $f(x)$.
 /// Variable names follow `zcalc.equation.define`.
 ///
 /// ```example

@@ -1,7 +1,7 @@
 #import "utility.typ"
 #import "utility-display.typ" as ud
 
-/// Shows a value like its regular output; `show-error: false` hides the uncertainty.
+/// Shows a value like its regular output, allowing you to change the arguments; `show-error: false` hides the uncertainty.
 ///
 /// Without the uncertainty the number is rounded exactly like in the full number.
 ///
@@ -67,7 +67,7 @@
   /// How many operations are expanded; `none` expands all of them.
   /// -> none | int
   depth: none,
-  /// Expand everything below the first operation, whatever the `depth`
+  /// Expand everything below the first operation, whatever the `depth`. This is mostly an internal variable.
   /// (variables of an equation stay whole).
   /// -> bool
   frozen: false,
@@ -131,7 +131,7 @@
   /// How many operations are expanded; `none` expands all of them.
   /// -> none | int
   depth: none,
-  /// Expand everything below the first operation, whatever the `depth`.
+  /// Expand everything below the first operation, whatever the `depth`. This is mostly an internal variable.
   /// -> bool
   frozen: false,
   /// The symbol between factors: `auto` follows zero's `product`,

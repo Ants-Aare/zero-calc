@@ -1,4 +1,9 @@
 # Zero-Calc
+[![Typst Universe](https://img.shields.io/badge/typst%20universe-v0.7.1-239DAD?logo=typst)](https://typst.app/universe/package/zero-calc)
+[![Tests](https://github.com/Ants-Aare/zero-calc/actions/workflows/run_tests.yml/badge.svg)](https://github.com/Ants-Aare/zero-calc/actions/workflows/run_tests.yml)
+[![Manual](https://img.shields.io/badge/docs-manual.pdf-orange)](https://github.com/Ants-Aare/zero-calc/blob/0.7.1/docs/manual.pdf)
+[![MIT License](https://img.shields.io/badge/license-MIT-blue)](https://github.com/Ants-Aare/zero-calc/blob/master/LICENSE)
+
 Calculations inside your [Typst](https://typst.app) document, with automatic error propagation, unit handling and significant figures, built on top of [Zero](https://typst.app/universe/package/zero).
 
 ## Quick start
@@ -15,6 +20,14 @@ All operations are available directly as `zcalc.add`, `zcalc.div`, ... The displ
 <p align="center">
 <img alt="The result of the operation thirty plus minus zero point three divided by five plus minus zero point four rendered with the zero package" src="https://raw.githubusercontent.com/Ants-Aare/zero-calc/0.7.1/tests/readme/ref/1.png" />
 </p>
+
+## Documentation
+Every function is documented in the [manual](https://github.com/Ants-Aare/zero-calc/blob/0.7.1/docs/manual.pdf). The same documentation can be printed right into your document, and your editor shows it when you hover over a function:
+
+```typst
+#zcalc.help()                  // everything
+#zcalc.help("display.method")  // one function
+```
 
 ## Chaining operations and variable history
 The result of an operation can be passed as arguments for the next one.
