@@ -2,13 +2,15 @@
 Calculations inside your [Typst](https://typst.app) document, with automatic error propagation, unit handling and significant figures, built on top of [Zero](https://typst.app/universe/package/zero).
 
 ## Quick start
-Make sure you use the same version number as Zero. Use the `zcalc` functions where you would use `calc`. They accept zero quantities and numbers, floats, strings (`"30+-0.3"`) and content. Units are combined and uncertainties are propagated automatically.
+Make sure you use the same version number as Zero. Import the package as `zcalc` and use its functions where you would use `calc`. They accept zero quantities and numbers, floats, strings (`"30+-0.3"`) and content. Units are combined and uncertainties are propagated automatically.
 
 ```typst
 #import "@preview/zero:0.7.1": *
-#import "@preview/zero-calc:0.7.1": *
+#import "@preview/zero-calc:0.7.1" as zcalc
 #zcalc.div(m[30+-0.3], s[5+-0.4])
 ```
+
+All operations are available directly as `zcalc.add`, `zcalc.div`, ... The display functions, equations and internals stay in their namespaces: `zcalc.display`, `zcalc.equation` and `zcalc.impl`.
 
 <p align="center">
 <img alt="The result of the operation thirty plus minus zero point three divided by five plus minus zero point four rendered with the zero package" src="https://raw.githubusercontent.com/Ants-Aare/zero-calc/0.7.1/tests/readme/ref/1.png" />
@@ -22,23 +24,23 @@ The result of an operation can be passed as arguments for the next one.
 #let value = zcalc.pow(value, 2)                  // 6^2 = 36
 ```
 
-`display.method` rebuilds the calculation as a math equation and `display.error-method` does the same for the uncertainty.
+`zcalc.display.method` rebuilds the calculation as a math equation and `zcalc.display.error-method` does the same for the uncertainty.
 
 ```typst
-#display.method(value)
-#display.error-method(value)
+#zcalc.display.method(value)
+#zcalc.display.error-method(value)
 ```
 <p align="center">
 <img alt="At the top an equation with the operations on the left and the result with properly combined units on the right. At the bottom a complex series of operations calculating the error propagation using the values and units." src="https://raw.githubusercontent.com/Ants-Aare/zero-calc/0.7.1/tests/readme/ref/2.png" />
 </p>
 
 
-`display.variable(x)` shows a value like its regular output, `show-error: false` hides the uncertainty.
+`zcalc.display.variable(x)` shows a value like its regular output, `show-error: false` hides the uncertainty.
 
-`display.error(x)` shows only the uncertainty.
+`zcalc.display.error(x)` shows only the uncertainty.
 
 ### Options
-`display.method` and `display.error-method` take these options:
+`zcalc.display.method` and `zcalc.display.error-method` take these options:
 
 | option | applies to | meaning |
 | --- | --- | --- |
@@ -54,9 +56,9 @@ The result of an operation can be passed as arguments for the next one.
 ```typst
 #let value = zcalc.div(m[30+-1.45], s[5.0+-0.20])
 #let value = zcalc.sqrt(value, 2)
-#display.method(value, depth: 1, block: true)
-#display.method(value, show-error: true, fraction: "inline", block: true)
-$ #display.method(value, show-result: false) + 1 $
+#zcalc.display.method(value, depth: 1, block: true)
+#zcalc.display.method(value, show-error: true, fraction: "inline", block: true)
+$ #zcalc.display.method(value, show-result: false) + 1 $
 ```
 <p align="center">
 <img alt="The same calculation shown with only the outermost operation expanded, with the uncertainties of the operands and an inline fraction, and as part of a larger expression." src="https://raw.githubusercontent.com/Ants-Aare/zero-calc/0.7.1/tests/readme/ref/4.png" />
@@ -67,11 +69,11 @@ $ #display.method(value, show-result: false) + 1 $
 
 ```typst
 #let kinetic-energy-math = $E_"kin" = 1/2 m v^2$
-#let kinetic-energy-function = equation.define(kinetic-energy-math)
+#let kinetic-energy-function = zcalc.equation.define(kinetic-energy-math)
 #let value = kinetic-energy-function(m: g[10], v: zcalc.div(m[30], s[5.0]))
 
 #kinetic-energy-math
-#display.method(value)
+#zcalc.display.method(value)
 ```
 <p align="center">
 <img alt="At the top a regular typst math equation. At the bottom the same equation with values and units filled in and the result displayed." src="https://raw.githubusercontent.com/Ants-Aare/zero-calc/0.7.1/tests/readme/ref/3.png" />
@@ -94,8 +96,8 @@ Units are multiplied, divided and raised to powers with the values. Sums need eq
 | `zcalc.set-preferred-units(rules)` | shows SI base unit combinations as named units (`kg m^2 s^-2` as `J`) |
 
 ```typst
-#display.method(zcalc.convert-units(zi.km-h("3.6"), zi.declare("m/s")))
-#display.method(zcalc.convert-units(zi.km("1.5"), zi.m))
+#zcalc.display.method(zcalc.convert-units(zi.km-h("3.6"), zi.declare("m/s")))
+#zcalc.display.method(zcalc.convert-units(zi.km("1.5"), zi.m))
 ```
 <p align="center">
 <img alt="3.6 kilometres per hour equals 1.0 metres per second, and 1.5 kilometres equals 1.5 times ten to the three metres." src="https://raw.githubusercontent.com/Ants-Aare/zero-calc/0.7.1/tests/readme/ref/5.png" />
@@ -144,20 +146,20 @@ Every operation also takes named arguments for zero (`exponent: "eng"`, ...). Op
 ### Display
 | | |
 | --- | --- |
-| `display.method(value, ..options)` | the calculation|
-| `display.error-method(value, ..options)` | the uncertainty calculation, |
-| `display.variable(value, show-error: true)` | one value |
-| `display.error(value)` | the uncertainty of a value |
+| `zcalc.display.method(value, ..options)` | the calculation|
+| `zcalc.display.error-method(value, ..options)` | the uncertainty calculation, |
+| `zcalc.display.variable(value, show-error: true)` | one value |
+| `zcalc.display.error(value)` | the uncertainty of a value |
 
 ### Equations
 | | |
 | --- | --- |
-| `equation.define(math)` | turns a math equation into a function of its variables |
+| `zcalc.equation.define(math)` | turns a math equation into a function of its variables |
 
 ## For package authors
-The `impl` namespace gives access to the internals:
+The `zcalc.impl` namespace gives access to the internals:
 
-- `impl.operations` mirrors `zcalc` but takes and returns dictionaries instead of content, so results can be chained without packing and unpacking. Use it when you only display at the end.
-- `impl.utility.normalise-quantity` turns zero quantities, strings, content and floats into such a dictionary (and fails on undefined and infinite values).
-- `impl.utility-display.display-info` turns a dictionary into displayed content.
-- `impl.units` manipulates units.
+- `zcalc.impl.operations` mirrors `zcalc` but takes and returns dictionaries instead of content, so results can be chained without packing and unpacking. Use it when you only display at the end.
+- `zcalc.impl.utility.normalise-quantity` turns zero quantities, strings, content and floats into such a dictionary (and fails on undefined and infinite values).
+- `zcalc.impl.utility-display.display-info` turns a dictionary into displayed content.
+- `zcalc.impl.units` manipulates units.
