@@ -1,5 +1,5 @@
 // zcalc.pi / e / tau / inf / const: constants keep all digits and never limit the precision of results.
-#import "/src/zero-calc.typ": *
+#import "/src/zero-calc.typ" as zcalc
 #import "@preview/zero:0.7.1": *
 #import "/tests/helpers.typ": cases, check
 #set page(width: auto, height: auto, margin: .5em)

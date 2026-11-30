@@ -1,5 +1,5 @@
 // Operations return `none` when an operand is `none` (e.g. a missing value), so tables with gaps do not crash.
-#import "/src/zero-calc.typ": *
+#import "/src/zero-calc.typ" as zcalc
 #import "@preview/zero:0.7.1": *
 #import "/tests/helpers.typ": cases, check
 #set page(width: auto, height: auto, margin: .5em)

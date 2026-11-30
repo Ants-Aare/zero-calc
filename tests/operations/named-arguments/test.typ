@@ -1,5 +1,5 @@
 // Named arguments (exponent:, round:, ...) of operands and of the call: the call wins, the first operand provides the defaults.
-#import "/src/zero-calc.typ": *
+#import "/src/zero-calc.typ" as zcalc
 #import "@preview/zero:0.7.1": *
 #import "/tests/helpers.typ": cases, check, check-args
 #set page(width: auto, height: auto, margin: .5em)

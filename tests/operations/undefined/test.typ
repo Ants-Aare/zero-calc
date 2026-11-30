@@ -1,6 +1,6 @@
 // Calculations without a result return the content "undefined" instead of failing.
 // Using that content in another calculation is an error (not tested here, it stops the document).
-#import "/src/zero-calc.typ": *
+#import "/src/zero-calc.typ" as zcalc
 #import "@preview/zero:0.7.1": *
 #import "/tests/helpers.typ": cases, check
 #set page(width: auto, height: auto, margin: .5em)
@@ -59,11 +59,11 @@
   // 26: negative base, integer exponent
   zcalc.pow("-2", "3"),
   // 27: equations: division by zero
-  equation.define($a / b$)(a: 1, b: 0),
+  zcalc.equation.define($a / b$)(a: 1, b: 0),
   // 28: equations: undefined is passed on to the rest of the equation
-  equation.define($a / b + c$)(a: 1, b: 0, c: 2),
+  zcalc.equation.define($a / b + c$)(a: 1, b: 0, c: 2),
   // 29: equations: and through roots
-  equation.define($sqrt(a / b)$)(a: 1, b: 0),
+  zcalc.equation.define($sqrt(a / b)$)(a: 1, b: 0),
   // 30: none still wins over everything
   zcalc.div("1", none),
 )

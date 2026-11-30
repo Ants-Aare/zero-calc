@@ -1,10 +1,10 @@
 // zero's own settings (set-num, set-round, set-group, set-unit) apply to zcalc results, computed precision wins over the global rounding.
-#import "/src/zero-calc.typ": *
+#import "/src/zero-calc.typ" as zcalc
 #import "@preview/zero:0.7.1": *
 #import "/tests/helpers.typ": cases, check
 #set page(width: auto, height: auto, margin: .5em)
-#let method = display.method.with(show-result: false)
-#let error-method = display.error-method.with(show-result: false)
+#let method = zcalc.display.method.with(show-result: false)
+#let error-method = zcalc.display.error-method.with(show-result: false)
 
 #let reset() = {
   set-num(exponent: auto, product: sym.times, uncertainty-mode: "separate", decimal-separator: ".", positive-sign: false)
@@ -41,7 +41,7 @@
   // 13: decimal separator
   [#reset() #set-num(decimal-separator: ",") #zcalc.mul("2.0+-0.1", "3.00+-0.05")],
   // 14: decimal separator in the method display
-  display.method(zcalc.mul("2.0", "3.0")),
+  zcalc.display.method(zcalc.mul("2.0", "3.0")),
   // 15: positive sign
   [#reset() #set-num(positive-sign: true) #zcalc.mul("2.0", "3.00")],
   // 16: global rounding does not shorten computed results (places)
@@ -49,7 +49,7 @@
   // 17: global rounding does not shorten computed results (add)
   zcalc.add("1.234", "2.345"),
   // 18: global rounding applies to plain numbers
-  display.variable("1.2345"),
+  zcalc.display.variable("1.2345"),
   // 19: global rounding applies to constants
   zcalc.pi,
   // 20: global figures rounding does not change computed results

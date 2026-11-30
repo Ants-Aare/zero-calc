@@ -1,5 +1,5 @@
 // zcalc.convert-units-to-si and the convert-si argument of the operations.
-#import "/src/zero-calc.typ": *
+#import "/src/zero-calc.typ" as zcalc
 #import "@preview/zero:0.7.1": *
 #import "/tests/helpers.typ": cases, check
 #set page(width: auto, height: auto, margin: .5em)

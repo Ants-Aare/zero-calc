@@ -1,9 +1,9 @@
-// display.error-method: how the uncertainty was propagated (root of the sum of squares of the partial errors).
-#import "/src/zero-calc.typ": *
+// zcalc.display.error-method: how the uncertainty was propagated (root of the sum of squares of the partial errors).
+#import "/src/zero-calc.typ" as zcalc
 #import "@preview/zero:0.7.1": *
 #import "/tests/helpers.typ": cases, check
 #set page(width: auto, height: auto, margin: .5em)
-#let error-method = display.error-method.with(show-result: false)
+#let error-method = zcalc.display.error-method.with(show-result: false)
 
 #cases(
   // 1: add: equal uncertainties are counted

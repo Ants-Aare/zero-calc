@@ -1,5 +1,5 @@
 // zcalc.to-float / zcalc.to-uncertainty: plain floats out of numbers, quantities and results, for single values and arrays.
-#import "/src/zero-calc.typ": *
+#import "/src/zero-calc.typ" as zcalc
 #import "@preview/zero:0.7.1": *
 #import "/tests/helpers.typ": cases
 #set page(width: auto, height: auto, margin: .5em)

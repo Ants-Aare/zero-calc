@@ -1,6 +1,6 @@
 // undefined and infinite results: displayed like any result, flagged in their dictionary (ordinary results have no such keys),
 // and the history of the calculation is kept. (Using them in another calculation fails, which cannot be tested here.)
-#import "/src/zero-calc.typ": *
+#import "/src/zero-calc.typ" as zcalc
 #import "@preview/zero:0.7.1": *
 #import "/tests/helpers.typ": cases
 #set page(width: auto, height: auto, margin: .5em)
@@ -9,7 +9,7 @@
   let d = data(x)
   repr((undefined: d.at("undefined", default: "-"), infinite: d.at("infinite", default: "-")))
 }
-#let method = display.method.with(show-result: false)
+#let method = zcalc.display.method.with(show-result: false)
 
 #cases(
   // 1: ordinary result has neither key
@@ -33,21 +33,21 @@
   // 10: the calculation of an undefined result can be shown
   method(zcalc.div("1", "0")),
   // 11: with its result
-  display.method(zcalc.div("1", "0")),
+  zcalc.display.method(zcalc.div("1", "0")),
   // 12: the calculation of an infinite result
-  display.method(zcalc.mul("1e300", "1e300")),
+  zcalc.display.method(zcalc.mul("1e300", "1e300")),
   // 13: the value on its own
-  display.variable(zcalc.div("1", "0")),
+  zcalc.display.variable(zcalc.div("1", "0")),
   // 14: the uncertainty on its own
-  display.error(zcalc.div("1", "0")),
+  zcalc.display.error(zcalc.div("1", "0")),
   // 15: error-method of an undefined result
-  display.error-method(zcalc.div("1", "0")),
+  zcalc.display.error-method(zcalc.div("1", "0")),
   // 16: in an equation the whole calculation is undefined, the parts are kept
-  [#flags(equation.define($a / b + c$)(a: 1, b: 0, c: 2))],
+  [#flags(zcalc.equation.define($a / b + c$)(a: 1, b: 0, c: 2))],
   // 17: its history reaches down to the division
-  method(equation.define($a / b + c$)(a: 1, b: 0, c: 2)),
+  method(zcalc.equation.define($a / b + c$)(a: 1, b: 0, c: 2)),
   // 18: sqrt of a negative number
   [#flags(zcalc.sqrt("-4"))],
   // 19: the display of a defined result next to it is unchanged
-  display.variable(zcalc.div("1.0", "4.0")),
+  zcalc.display.variable(zcalc.div("1.0", "4.0")),
 )

@@ -1,10 +1,10 @@
-// display.method: the calculation that led to a value, as a math expression with the operands.
+// zcalc.display.method: the calculation that led to a value, as a math expression with the operands.
 // Operands are always shown unrounded to their own precision, the structure (parentheses, fractions, roots) follows the operation.
-#import "/src/zero-calc.typ": *
+#import "/src/zero-calc.typ" as zcalc
 #import "@preview/zero:0.7.1": *
 #import "/tests/helpers.typ": cases, check
 #set page(width: auto, height: auto, margin: .5em)
-#let method = display.method.with(show-result: false)
+#let method = zcalc.display.method.with(show-result: false)
 
 #cases(
   // 1: add
@@ -86,9 +86,9 @@
   // 39: a constant is shown with all its digits
   method(zcalc.mul("2.0", zcalc.pi)),
   // 40: equation result
-  method(equation.define($(a + b) c$)(a: "1.0", b: "2.0", c: "3.0")),
+  method(zcalc.equation.define($(a + b) c$)(a: "1.0", b: "2.0", c: "3.0")),
   // 41: equation result with depth 1 stops at variables
-  method(equation.define($(a + b) c$)(a: zcalc.add("1.0", "1.0"), b: "2.0", c: "3.0"), depth: 1),
+  method(zcalc.equation.define($(a + b) c$)(a: zcalc.add("1.0", "1.0"), b: "2.0", c: "3.0"), depth: 1),
   // 42: mul(add, 3.0), depth 1
   method(zcalc.mul(zcalc.add("1.0", "2.0"), "3.0"), depth: 1),
   // 43: pow(add, 2), depth 1

@@ -1,6 +1,6 @@
 // The accuracy of an operand can be given as decimal places or as significant figures, for the value and for the uncertainty.
 // Every operation reads both the same way: `same` fails when the places version differs from the figures version.
-#import "/src/zero-calc.typ": *
+#import "/src/zero-calc.typ" as zcalc
 #import "@preview/zero:0.7.1": *
 #import "/tests/helpers.typ": cases, check, check-round, same
 #set page(width: auto, height: auto, margin: .5em)

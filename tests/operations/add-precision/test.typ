@@ -1,6 +1,6 @@
 // add / sub decide the last digit by decimal places, but store it like every other operation: as significant figures
 // (`precision`, `uncertainty-precision`, mode "figures"). The exponent is the one of the rounded result.
-#import "/src/zero-calc.typ": *
+#import "/src/zero-calc.typ" as zcalc
 #import "@preview/zero:0.7.1": *
 #import "/tests/helpers.typ": cases, check, check-round
 #set page(width: auto, height: auto, margin: .5em)

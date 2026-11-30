@@ -1,10 +1,10 @@
 // Options of the display functions: product, fraction, show-units, exponential and equals.
-#import "/src/zero-calc.typ": *
+#import "/src/zero-calc.typ" as zcalc
 #import "@preview/zero:0.7.1": *
 #import "/tests/helpers.typ": cases, check
 #set page(width: auto, height: auto, margin: .5em)
-#let method = display.method.with(show-result: false)
-#let error-method = display.error-method.with(show-result: false)
+#let method = zcalc.display.method.with(show-result: false)
+#let error-method = zcalc.display.error-method.with(show-result: false)
 
 #cases(
   // 1: product symbol
@@ -28,17 +28,17 @@
   // 10: units hidden
   method(zcalc.mul(zi.m("2.0"), zi.s("3.0")), show-units: false),
   // 11: units hidden in the result of method-result stay
-  display.method(zcalc.mul(zi.m("2.0"), zi.s("3.0")), show-units: false),
+  zcalc.display.method(zcalc.mul(zi.m("2.0"), zi.s("3.0")), show-units: false),
   // 12: exp as a function
   method(zcalc.exp("2.0"), exponential: "function"),
   // 13: exp as a power
   method(zcalc.exp("2.0"), exponential: "power"),
   // 14: equals symbol of method-result
-  display.method(zcalc.add("1.5", "2.25"), equals: sym.approx),
+  zcalc.display.method(zcalc.add("1.5", "2.25"), equals: sym.approx),
   // 15: options of method-result
-  display.method(zcalc.div(zcalc.mul("2.0", "3.0"), "4.0"), product: sym.dot, fraction: "inline"),
+  zcalc.display.method(zcalc.div(zcalc.mul("2.0", "3.0"), "4.0"), product: sym.dot, fraction: "inline"),
   // 16: equation arguments of method-result
-  display.method(zcalc.add("1.5", "2.25"), numbering: "(1)"),
+  zcalc.display.method(zcalc.add("1.5", "2.25"), numbering: "(1)"),
   // 17: depth with options
   method(zcalc.mul(zcalc.add("2.0", "3.0"), "4.0"), depth: 1, product: sym.dot),
   // 18: error-method product symbol
@@ -48,7 +48,7 @@
   // 20: error-method without units
   error-method(zcalc.mul(zi.m("2.0+-0.1"), zi.s("3.0")), show-units: false),
   // 21: error-method-result options
-  display.error-method(zcalc.mul("2.0+-0.1", "3.0"), product: sym.dot, equals: sym.approx),
+  zcalc.display.error-method(zcalc.mul("2.0+-0.1", "3.0"), product: sym.dot, equals: sym.approx),
   // 22: error-method of a sum counts equal errors
   error-method(zcalc.add("1.0+-0.1", "2.0+-0.1"), product: sym.dot),
   // 23: errors of the operands are shown

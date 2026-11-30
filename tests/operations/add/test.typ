@@ -1,6 +1,6 @@
 // zcalc.add: plain numbers, uncertainties, units and exponents.
 // Additions round to the least precise *decimal place*.
-#import "/src/zero-calc.typ": *
+#import "/src/zero-calc.typ" as zcalc
 #import "@preview/zero:0.7.1": *
 #import "/tests/helpers.typ": cases, check
 #set page(width: auto, height: auto, margin: .5em)

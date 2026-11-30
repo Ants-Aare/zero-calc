@@ -1,17 +1,17 @@
-// equation.tree: a math equation as plain data, for tools that work with
+// zcalc.equation.tree: a math equation as plain data, for tools that work with
 // the structure of an equation instead of calculating it (e.g. fitting).
 //
 // Nodes: (num: 2.5), (var: "K-M"), (op: "add", args: (..)),
 //        (call: "f", args: (..)) for `f(x)`.
 // Result: (lhs: node or none, rhs: node, variables: names in order of
 //          appearance on the right side, labels: name -> math content).
-#import "/src/zero-calc.typ": *
+#import "/src/zero-calc.typ" as zcalc
 #set page(width: auto, height: auto, margin: .5em)
 
 #let v(name) = (var: name)
 #let n(value) = (num: value)
 #let op(name, ..args) = (op: name, args: args.pos())
-#let rhs(eq) = equation.tree(eq).rhs
+#let rhs(eq) = zcalc.equation.tree(eq).rhs
 
 // --- arithmetic --------------------------------------------------------------
 #assert.eq(rhs($a + b$), op("add", v("a"), v("b")))
@@ -67,15 +67,15 @@
 #assert.eq(rhs($Delta x$), v("Delta-x"))
 
 // --- equations -----------------------------------------------------------------
-#let t = equation.tree($v(S) = (V S)/(K_M + S)$)
+#let t = zcalc.equation.tree($v(S) = (V S)/(K_M + S)$)
 #assert.eq(t.lhs, (call: "v", args: (v("S"),)))
 #assert.eq(t.rhs, op("div", op("mul", v("V"), v("S")), op("add", v("K-M"), v("S"))))
 #assert.eq(t.variables, ("V", "S", "K-M"))
 #assert.eq(t.labels.at("K-M"), $K_M$)
 #assert.eq(t.labels.at("v"), $v$)
-#assert.eq(equation.tree($y = a x$).lhs, v("y"))
-#assert.eq(equation.tree($a x$).lhs, none)
-#assert.eq(equation.tree($a x + a$).variables, ("a", "x"))
+#assert.eq(zcalc.equation.tree($y = a x$).lhs, v("y"))
+#assert.eq(zcalc.equation.tree($a x$).lhs, none)
+#assert.eq(zcalc.equation.tree($a x + a$).variables, ("a", "x"))
 
 // the tree matches what define calculates
 #let tree-eval(node, vars) = {
@@ -85,5 +85,5 @@
   if node.op == "add" { a.sum() } else if node.op == "mul" { a.product() } else if node.op == "div" { a.at(0) / a.at(1) } else if node.op == "sub" { a.at(0) - a.slice(1).sum() } else if node.op == "log" { calc.log(a.at(0), base: a.at(1)) } else { panic(node.op) }
 }
 #for (eq, vars) in (($a x + b$, (a: 2, x: 3, b: 1)), ($(a + b)/c - d$, (a: 1, b: 3, c: 2, d: 0.5)), ($2 log(x) + 1$, (x: 100))) {
-  assert(calc.abs(tree-eval(rhs(eq), vars) - zcalc.to-float(equation.define(eq)(..vars))) < 1e-12)
+  assert(calc.abs(tree-eval(rhs(eq), vars) - zcalc.to-float(zcalc.equation.define(eq)(..vars))) < 1e-12)
 }

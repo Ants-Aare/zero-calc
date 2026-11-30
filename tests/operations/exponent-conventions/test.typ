@@ -1,7 +1,7 @@
 // Characterisation of how the exponent of a result is chosen.
 // All operations use the order of magnitude of the rounded result as exponent (10..99 stay plain, below 1 and from 100 on
 // an exponent is used). The exception are sums of plain numbers: when no operand has an exponent, the sum has none either.
-#import "/src/zero-calc.typ": *
+#import "/src/zero-calc.typ" as zcalc
 #import "@preview/zero:0.7.1": *
 #import "/tests/helpers.typ": cases, check
 #set page(width: auto, height: auto, margin: .5em)

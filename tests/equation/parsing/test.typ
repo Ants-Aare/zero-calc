@@ -1,11 +1,11 @@
-// equation.define: how math is parsed. Function names bind to their
+// zcalc.equation.define: how math is parsed. Function names bind to their
 // argument only (like ln), operator names (exp, max, ...) are readable
 // anywhere, and |...| works inside larger expressions.
-#import "/src/zero-calc.typ": *
+#import "/src/zero-calc.typ" as zcalc
 #set page(width: auto, height: auto, margin: .5em)
 
 #let expect(eq, want, ..vars) = {
-  let got = zcalc.to-float(equation.define(eq)(..vars))
+  let got = zcalc.to-float(zcalc.equation.define(eq)(..vars))
   assert(
     calc.abs(got - want) <= 1e-9 * calc.max(1, calc.abs(want)),
     message: repr(eq) + " with " + repr(vars.named()) + ": expected " + repr(want) + ", got " + repr(got),
@@ -40,9 +40,9 @@
 #expect($exp(x) + exp(y)$, 2, x: 0, y: 0)
 #expect($v_max x$, 6, v-max: 2, x: 3)
 #expect($x_max - x_min$, 4, x-max: 5, x-min: 1)
-#assert.eq(impl.utility.to-str($exp$.body), "exp")
-#assert.eq(impl.utility.to-str($v_max$.body), "v-max")
-#assert.eq(impl.utility.to-str($K_M$.body), "K-M")
+#assert.eq(zcalc.impl.utility.to-str($exp$.body), "exp")
+#assert.eq(zcalc.impl.utility.to-str($v_max$.body), "v-max")
+#assert.eq(zcalc.impl.utility.to-str($K_M$.body), "K-M")
 
 // --- absolute values with bars inside larger expressions ----------------
 #expect($|a|$, 6, a: -6)

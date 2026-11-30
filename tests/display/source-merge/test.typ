@@ -1,11 +1,11 @@
 // Nested sums and nested products are one operation in the history: (a + b) + c is add(a, b, c).
-#import "/src/zero-calc.typ": *
+#import "/src/zero-calc.typ" as zcalc
 #import "@preview/zero:0.7.1": *
 #import "/tests/helpers.typ": cases
 #set page(width: auto, height: auto, margin: .5em)
 #let source(x) = impl.utility.retrieve-metadata(x).source
 #let terms(x) = source(x).data.value.len()
-#let method = display.method.with(show-result: false, product: sym.dot)
+#let method = zcalc.display.method.with(show-result: false, product: sym.dot)
 
 #cases(
   // 1: (a + b) + c has three terms
@@ -39,9 +39,9 @@
   // 15: a different operation in between keeps the levels
   method(zcalc.mul(zcalc.add("1.0", "2.0"), "3.0"), depth: 1),
   // 16: in equations the variables are boundaries and stay whole
-  [#terms(equation.define($a + b$)(a: zcalc.add("1.0", "2.0"), b: "3.0"))],
+  [#terms(zcalc.equation.define($a + b$)(a: zcalc.add("1.0", "2.0"), b: "3.0"))],
   // 17: a variable of an equation is shown as its value
-  method(equation.define($a + b$)(a: zcalc.add("1.0", "2.0"), b: "3.0"), depth: 1),
+  method(zcalc.equation.define($a + b$)(a: zcalc.add("1.0", "2.0"), b: "3.0"), depth: 1),
   // 18: the uncertainty calculation of a merged sum
-  display.error-method(zcalc.add(zcalc.add("1.0+-0.1", "2.0+-0.2"), "3.0+-0.3"), show-result: false),
+  zcalc.display.error-method(zcalc.add(zcalc.add("1.0+-0.1", "2.0+-0.2"), "3.0+-0.3"), show-result: false),
 )
