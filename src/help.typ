@@ -1,8 +1,7 @@
-
 /// Prints the documentation of zero-calc into your document.
 ///
-/// Call it without arguments for the whole documentation, with a name for one
-/// function, or with `search` to find functions. Delete the call when you are done.
+/// Call it without arguments for the whole documentation, or with a name for one
+/// function. Delete the call when you are done.
 ///
 /// ```typ
 /// #zcalc.help()                         // everything
@@ -10,7 +9,6 @@
 /// #zcalc.help("display.method")         // a function in a namespace
 /// #zcalc.help("display")                // a whole namespace
 /// #zcalc.help("display.method(depth)")  // one parameter
-/// #zcalc.help(search: "unit")           // all functions that mention "unit"
 /// ```
 /// -> content
 #let help(
@@ -24,6 +22,12 @@
   import "zero-calc.typ" as zcalc
 
   let scope = dictionary(zero) + (zcalc: zcalc)
+  // the documented namespaces and the files (next to this one) whose doc comments they show, "" is `zcalc` itself
+  let namespaces = (
+    "": ("zcalc.typ", "help.typ"),
+    "display": ("display.typ",),
+    "equation": ("equation.typ",),
+  )
   let parse(namespace) = tidy.parse-module(
     namespaces.at(namespace).map(read).join("\n"),
     name: if namespace == "" { "zcalc" } else { "zcalc." + namespace },
@@ -39,6 +43,19 @@
       sort-functions: false,
       show-module-name: false,
     )]
+
+  let help-box(body) = block(
+    width: 100%,
+    inset: 1em,
+    stroke: luma(170),
+    fill: luma(250),
+    radius: 3pt,
+    breakable: true,
+    {
+      text(1.4em, weight: "bold")[zero-fit #h(1fr) help]
+      body
+    },
+  )
 
   let names = args.pos()
   if names.len() == 0 {
@@ -65,7 +82,6 @@
     return help-box(render(parse(name)))
   }
 
-  // "display.method(depth)" -> namespace "display", definition "method", parameter "depth"
   let parameter = none
   let match = name.match(regex("^(.*)\((.*)\)$"))
   if match != none {

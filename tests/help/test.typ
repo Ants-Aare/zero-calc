@@ -10,5 +10,3 @@
 // #zcalc.help("display.method(depth)")
 // #zcalc.help("equation.define")
 // #zcalc.help("help")
-// #zcalc.help(search: "uncertainty")
-// #zcalc.help(search: "no such thing")
