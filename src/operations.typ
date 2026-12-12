@@ -1,18 +1,13 @@
 // zero's functions, not zero itself (see utility.typ)
 #import "../../zero/src/zero.typ": (
-  impl.parsing.parse-numeral,
-  impl.units.prefix-exponents,
-  impl.units.split-unit-prefix,
-  impl.utility.normalize-micro,
+  impl.parsing.parse-numeral, impl.units.prefix-exponents, impl.units.split-unit-prefix, impl.utility.normalize-micro,
 )
 #import "units.typ"
 #import "utility.typ": (
   any-undefined, as-float, as-round, as-uncertainty, create-add-result, empty-info, flag-special, get-last-digits,
-  is-constant, make-quantity, make-result, make-source, merge-args, normalise-constant, normalise-quantity, number-to-str, rss,
-  undefined-result,
+  is-constant, make-quantity, make-result, make-source, merge-args, normalise-constant, normalise-quantity,
+  number-to-str, rss, undefined-result,
 )
-
-#let const = normalise-constant
 
 #let pi = normalise-constant(calc.pi)
 #let e = normalise-constant(calc.e)
@@ -418,7 +413,12 @@
     if not in-numerator {
       removal-unit = (numerator: removal-unit.denominator, denominator: removal-unit.numerator)
     }
-    multiplier = normalise-constant(make-quantity(1, info: empty-info, unit: removal-unit, args: arguments(omit-unity-mantissa: true)))
+    multiplier = normalise-constant(make-quantity(
+      1,
+      info: empty-info,
+      unit: removal-unit,
+      args: arguments(omit-unity-mantissa: true),
+    ))
   }
 
   value = mul((

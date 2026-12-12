@@ -50,7 +50,7 @@
 /// `none` and `auto` give none.
 #let resolve-unit(unit) = {
   // imported here and not for the module: it would make every function using `units` slower (see utility.typ)
-  import "../../zero/src/zero.typ": zi.declare as declare-unit, impl.utility.retrieve-metadata
+  import "../../zero/src/zero.typ": impl.utility.retrieve-metadata, zi.declare as declare-unit
   if unit in (none, auto) { return none }
   if type(unit) == function { unit = unit() }
   if type(unit) == str { unit = declare-unit(unit)() }

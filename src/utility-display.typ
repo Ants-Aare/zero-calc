@@ -3,13 +3,8 @@
 #import "units.typ"
 // zero's functions, not zero itself (see utility.typ)
 #import "../../zero/src/zero.typ": (
-  num as zero-num,
-  impl.num-state,
-  impl.assertions.assert-option,
-  impl.rounding.round as round-digits,
-  impl.rounding.round-to-uncertainty,
-  impl.units.qty as zero-qty,
-  impl.units.unit as zero-unit,
+  impl.assertions.assert-option, impl.num-state, impl.rounding.round as round-digits,
+  impl.rounding.round-to-uncertainty, impl.units.qty as zero-qty, impl.units.unit as zero-unit, num as zero-num,
 )
 
 #let method-prec-table = (add: 1, sub: 1, neg: 2, mul: 2.5, div: 2.5)

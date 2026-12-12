@@ -1,14 +1,9 @@
 // Only the functions of zero, not zero itself: a module holding all of zero
 // makes every function using this module noticeably slower.
 #import "../../zero/src/zero.typ": (
-  impl.parsing.decompose-unsigned-float-numeral,
-  impl.parsing.parse-numeral,
-  impl.rounding.count-leading-zeros,
-  impl.rounding.get-rounding-digit,
-  impl.utility.info-to-float,
-  impl.utility.info-to-uncertainty,
-  impl.utility.retrieve-metadata,
-  impl.utility.shift-decimal-left,
+  impl.parsing.decompose-unsigned-float-numeral, impl.parsing.parse-numeral, impl.rounding.count-leading-zeros,
+  impl.rounding.get-rounding-digit, impl.utility.info-to-float, impl.utility.info-to-uncertainty,
+  impl.utility.retrieve-metadata, impl.utility.shift-decimal-left,
 )
 #import "units.typ"
 
