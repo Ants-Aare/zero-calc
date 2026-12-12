@@ -1,4 +1,4 @@
-// zcalc.equation.tree: a math equation as plain data, for tools that work with
+// zcalc.impl.arithmetic.tree: a math equation as plain data, for tools that work with
 // the structure of an equation instead of calculating it (e.g. fitting).
 //
 // Nodes: (num: 2.5), (var: "K-M"), (op: "add", args: (..)),
@@ -11,7 +11,7 @@
 #let v(name) = (var: name)
 #let n(value) = (num: value)
 #let op(name, ..args) = (op: name, args: args.pos())
-#let rhs(eq) = zcalc.equation.tree(eq).rhs
+#let rhs(eq) = zcalc.impl.arithmetic.tree(eq).rhs
 
 // --- arithmetic --------------------------------------------------------------
 #assert.eq(rhs($a + b$), op("add", v("a"), v("b")))
@@ -67,15 +67,15 @@
 #assert.eq(rhs($Delta x$), v("Delta-x"))
 
 // --- equations -----------------------------------------------------------------
-#let t = zcalc.equation.tree($v(S) = (V S)/(K_M + S)$)
+#let t = zcalc.impl.arithmetic.tree($v(S) = (V S)/(K_M + S)$)
 #assert.eq(t.lhs, (call: "v", args: (v("S"),)))
 #assert.eq(t.rhs, op("div", op("mul", v("V"), v("S")), op("add", v("K-M"), v("S"))))
 #assert.eq(t.variables, ("V", "S", "K-M"))
 #assert.eq(t.labels.at("K-M"), $K_M$)
 #assert.eq(t.labels.at("v"), $v$)
-#assert.eq(zcalc.equation.tree($y = a x$).lhs, v("y"))
-#assert.eq(zcalc.equation.tree($a x$).lhs, none)
-#assert.eq(zcalc.equation.tree($a x + a$).variables, ("a", "x"))
+#assert.eq(zcalc.impl.arithmetic.tree($y = a x$).lhs, v("y"))
+#assert.eq(zcalc.impl.arithmetic.tree($a x$).lhs, none)
+#assert.eq(zcalc.impl.arithmetic.tree($a x + a$).variables, ("a", "x"))
 
 // the tree matches what define calculates
 #let tree-eval(node, vars) = {

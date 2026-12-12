@@ -1,10 +1,7 @@
 #import "utility.typ"
 #import "utility-display.typ" as ud
 
-/// Shows a value like its regular output, allowing you to change the arguments; `show-error: false` hides the uncertainty.
-///
-/// Without the uncertainty the number is rounded exactly like in the full number.
-///
+/// Shows a value like its regular output, allowing you to change the arguments.
 /// ```example
 /// #let v = zcalc.div(zi.m("30+-0.3"), zi.s("5.0+-0.4"))
 /// #zcalc.display.variable(v) \

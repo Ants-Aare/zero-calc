@@ -1,22 +1,5 @@
-/// Prints the documentation of zero-calc into your document.
-///
-/// Call it without arguments for the whole documentation, or with a name for one
-/// function. Delete the call when you are done.
-///
-/// ```typ
-/// #zcalc.help()                         // everything
-/// #zcalc.help("div")                    // one function
-/// #zcalc.help("display.method")         // a function in a namespace
-/// #zcalc.help("display")                // a whole namespace
-/// #zcalc.help("display.method(depth)")  // one parameter
-/// ```
-/// -> content
-#let help(
-  /// What to show: `"div"`, `"display.method"`, a namespace like `"display"`,
-  /// or a parameter like `"div(convert-si)"`. Nothing shows everything.
-  /// -> str
-  ..args,
-) = {
+// The body of `help`; `id` keeps the labels of every call unique.
+#let help-impl(id, ..args) = {
   import "@preview/tidy:0.4.3"
   import "@preview/zero:0.7.1" as zero
   import "zero-calc.typ" as zcalc
@@ -24,15 +7,15 @@
   let scope = dictionary(zero) + (zcalc: zcalc)
   // the documented namespaces and the files (next to this one) whose doc comments they show, "" is `zcalc` itself
   let namespaces = (
-    "": ("zcalc.typ", "help.typ"),
     "display": ("display.typ",),
     "equation": ("equation.typ",),
+    "": ("zcalc.typ", "help.typ"),
   )
   let parse(namespace) = tidy.parse-module(
     namespaces.at(namespace).map(read).join("\n"),
     name: if namespace == "" { "zcalc" } else { "zcalc." + namespace },
     scope: scope,
-    label-prefix: "zcalc-help-" + namespace + "-",
+    label-prefix: "zcalc-help-" + id + "-" + namespace + "-",
   )
   let render(module) = [
     #heading(module.name, depth: 2)
@@ -52,7 +35,7 @@
     radius: 3pt,
     breakable: true,
     {
-      text(1.4em, weight: "bold")[zero-fit #h(1fr) help]
+      block(text(1.4em, weight: "bold")[zero-calc #h(1fr) help])
       body
     },
   )
@@ -64,7 +47,7 @@
         [Modules:],
         list(..namespaces
           .keys()
-          .map(x => link(label("zcalc-help-" + x + "-"), if x == "" { "zcalc" } else { "zcalc." + x }))),
+          .map(x => link(label("zcalc-help-" + id + "-" + x + "-"), if x == "" { "zcalc" } else { "zcalc." + x }))),
         v(2em),
         ..namespaces.keys().map(namespace => render(parse(namespace))),
       ).join(),
@@ -114,4 +97,28 @@
   module.variables = ()
 
   help-box(render(module))
+}
+
+/// Prints the documentation of zero-calc into your document.
+///
+/// Call it without arguments for the whole documentation, or with a name for one
+/// function. Delete the call when you are done.
+///
+/// ```typ
+/// #zcalc.help()                         // everything
+/// #zcalc.help("div")                    // one function
+/// #zcalc.help("display.method")         // a function in a namespace
+/// #zcalc.help("display")                // a whole namespace
+/// #zcalc.help("display.method(depth)")  // one parameter
+/// ```
+/// -> content
+#let help(
+  /// What to show: `"div"`, `"display.method"`, a namespace like `"display"`,
+  /// or a parameter like `"div(convert-si)"`. Nothing shows everything.
+  /// -> str
+  ..args,
+) = {
+  // every call gets its own labels, so help can be called more than once in a document
+  let calls = counter("zcalc-help")
+  [#calls.step()#context help-impl(str(calls.get().first()), ..args)]
 }
