@@ -1,4 +1,6 @@
+#import "../../zero/src/zero.typ": impl.utility.retrieve-metadata
 #import "operations.typ"
+#import "units.typ"
 #import "utility.typ"
 #import "utility-display.typ"
 
@@ -519,7 +521,7 @@
   let normalise-unit(unit) = {
     let type = type(unit)
     return if type == function {
-      let metadata = utility.impl.utility.retrieve-metadata(unit())
+      let metadata = retrieve-metadata(unit())
       (unit: metadata.unit, alt: metadata.args.named().at("alt", default: auto))
     } else if type == dictionary {
       if unit.at("denominator", default: none) != none and unit.at("numerator", default: none) != none {
@@ -528,7 +530,7 @@
         unit
       }
     } else if type(unit) == content {
-      let metadata = utility.impl.utility.retrieve-metadata(unit)
+      let metadata = retrieve-metadata(unit)
       (unit: metadata.unit, alt: metadata.args.named().at("alt", default: auto))
     }
   }
@@ -585,24 +587,14 @@
   /// a float or an array of these.
   /// -> content | str | int | float | array
   value,
-  /// Convert into this unit first (a zero unit function like `zi.m`).
-  /// -> none | function | content
+  /// Convert into this unit first: a zero unit function like `zi.m`, a string
+  /// like `"mol/L"` or a quantity (its unit).
+  /// -> none | function | content | str
   unit: none,
 ) = {
   if type(value) == array { return value.map(x => to-float(x, unit: unit)) }
   if value == none { return none }
-
-  let t = type(value)
-  if t == content {
-    value = utility.retrieve-metadata(value)
-    if unit != none {
-      let target = utility.normalise-quantity(if type(unit) == function { unit() } else { unit })
-      value = operations.convert-units(value, target.unit)
-    }
-    return utility.as-float(value)
-  } else if t in (int, float, str) {
-    return float(value)
-  }
+  operations.to-unit(utility.read-value(value, allow-special: true), units.resolve-unit(unit)).float
 }
 
 /// The absolute uncertainty as a plain float, `none` if the value has no uncertainty.
@@ -618,22 +610,12 @@
   /// a float or an array of these.
   /// -> content | str | int | float | array
   value,
-  /// Convert into this unit first (a zero unit function like `zi.m`).
-  /// -> none | function | content
+  /// Convert into this unit first: a zero unit function like `zi.m`, a string
+  /// like `"mol/L"` or a quantity (its unit).
+  /// -> none | function | content | str
   unit: none,
 ) = {
   if type(value) == array { return value.map(x => to-uncertainty(x, unit: unit)) }
   if value == none { return none }
-
-  let t = type(value)
-  if t == content {
-    value = utility.retrieve-metadata(value)
-    if unit != none {
-      let target = utility.normalise-quantity(if type(unit) == function { unit() } else { unit })
-      value = operations.convert-units(value, target.unit)
-    }
-    return utility.as-uncertainty(value)
-  } else if t in (int, float, str) {
-    return utility.as-uncertainty(utility.normalise-quantity(value))
-  }
+  operations.to-unit(utility.read-value(value, allow-special: true), units.resolve-unit(unit)).uncertainty
 }

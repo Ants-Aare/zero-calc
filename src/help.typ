@@ -1,7 +1,7 @@
 // The body of `help`; `id` keeps the labels of every call unique.
 #let help-impl(id, ..args) = {
   import "@preview/tidy:0.4.3"
-  import "@preview/zero:0.7.1" as zero
+  import "../../zero/src/zero.typ" as zero
   import "zero-calc.typ" as zcalc
 
   let scope = dictionary(zero) + (zcalc: zcalc)

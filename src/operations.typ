@@ -1,14 +1,19 @@
-#import "@preview/zero:0.7.1"
+// zero's functions, not zero itself (see utility.typ)
+#import "../../zero/src/zero.typ": (
+  impl.parsing.parse-numeral,
+  impl.units.prefix-exponents,
+  impl.units.split-unit-prefix,
+  impl.utility.normalize-micro,
+)
 #import "units.typ"
 #import "utility.typ": (
-  as-float, as-round, as-uncertainty, create-add-result, create-info, flag-special, get-last-digits, get-sig-figs,
-  get-value-e, is-undefined, make-source, merge-args, normalise-constant, normalise-quantity, prefixes, result-e, rss,
+  any-undefined, as-float, as-round, as-uncertainty, create-add-result, empty-info, flag-special, get-last-digits,
+  is-constant, make-quantity, make-result, make-source, merge-args, normalise-constant, normalise-quantity, number-to-str, rss,
   undefined-result,
 )
 
 #let const = normalise-constant
 
-#let any-undefined(..terms) = terms.pos().flatten().any(is-undefined)
 #let pi = normalise-constant(calc.pi)
 #let e = normalise-constant(calc.e)
 #let tau = normalise-constant(calc.tau)
@@ -16,14 +21,14 @@
 
 #let add(terms) = {
   if any-undefined(terms) { return undefined-result("add", terms) }
-  let unit = terms.filter(x => x.at("unit", default: none) != none).first(default: (unit: none)).unit
+  let unit = terms.map(units.unit-of).find(x => x != none)
   assert(
-    terms.all(x => x.at("unit", default: none) == none or units.equal(x.at("unit", default: none), unit)),
+    terms.all(x => units.unit-of(x) == none or units.equal(units.unit-of(x), unit)),
     message: "All parameters must have the same unit.",
   )
   let sum = terms.map(as-float).sum()
   let error = rss(terms.map(as-uncertainty))
-  let digits = get-last-digits(terms.filter(x => not x.at("constant", default: false)).map(x => (x.info, as-round(x))))
+  let digits = get-last-digits(terms)
   let plain = terms.all(x => x.info.e in (none, "0"))
   let shown = create-add-result(sum, error, digits, plain: plain)
   return flag-special((
@@ -32,7 +37,7 @@
     info: shown.info,
     round: shown.round,
     unit: unit,
-    constant: terms.all(x => x.at("constant", default: false)),
+    constant: terms.all(is-constant),
     source: make-source("add", terms, flatten: true),
     args: merge-args(terms, unit: unit),
   ))
@@ -61,8 +66,8 @@
     uncertainty: as-uncertainty(term),
     info: info,
     round: as-round(term),
-    unit: term.at("unit", default: none),
-    constant: term.at("constant", default: false),
+    unit: units.unit-of(term),
+    constant: is-constant(term),
     source: make-source("neg", original),
     args: term.at("args", default: none),
   )
@@ -79,8 +84,8 @@
     uncertainty: as-uncertainty(term),
     info: info,
     round: as-round(term),
-    unit: term.at("unit", default: none),
-    constant: term.at("constant", default: false),
+    unit: units.unit-of(term),
+    constant: is-constant(term),
     source: make-source("abs", original),
     args: term.at("args", default: none),
   )
@@ -88,65 +93,46 @@
 
 #let mul(terms) = {
   if any-undefined(terms) { return undefined-result("mul", terms) }
-  let unit = units.multiply-unit(terms.map(x => x.at("unit", default: none)))
   let product = terms.map(as-float).product(default: 0)
-  let error = if terms.any(x => as-uncertainty(x) != none) {
-    rss(terms
-      .enumerate()
-      .map(((i, x)) => {
-        let uncertainty = as-uncertainty(x)
-        if uncertainty != none {
-          (
-            uncertainty
-              * calc.abs(
-                terms.enumerate().filter(((j, _)) => j != i).map(((_, y)) => as-float(y)).product(default: 1),
-              )
-          )
-        }
-      }))
-  }
-  let round = get-sig-figs(terms.filter(x => not x.at("constant", default: false)).map(x => (x.info, as-round(x))))
-  return flag-special((
-    float: product,
-    uncertainty: error,
-    info: create-info(product, error, result-e(product, round: round)),
-    round: round,
-    unit: unit,
-    constant: terms.all(x => x.at("constant", default: false)),
+  let error = rss(terms
+    .enumerate()
+    .map(((i, x)) => {
+      let uncertainty = as-uncertainty(x)
+      if uncertainty != none {
+        (
+          uncertainty
+            * calc.abs(
+              terms.enumerate().filter(((j, _)) => j != i).map(((_, y)) => as-float(y)).product(default: 1),
+            )
+        )
+      }
+    }))
+  make-result(
+    "mul",
+    terms,
+    product,
+    error,
+    unit: units.multiply-unit(terms.map(units.unit-of)),
     source: make-source("mul", terms, flatten: true),
-    args: merge-args(terms, unit: unit),
-  ))
+  )
 }
 
 #let div(dividend, divisor) = {
   if any-undefined(dividend, divisor) { return undefined-result("div", (dividend, divisor)) }
-  if as-float(divisor) == 0 { return undefined-result("div", (dividend, divisor)) }
-  let unit = units.multiply-unit((
-    dividend.at("unit", default: none),
-    units.invert-unit(divisor.at("unit", default: none)),
+  let (a, b) = (as-float(dividend), as-float(divisor))
+  if b == 0 { return undefined-result("div", (dividend, divisor)) }
+  let (ua, ub) = (as-uncertainty(dividend), as-uncertainty(divisor))
+  let error = rss((
+    if ua != none { ua / calc.abs(b) },
+    if ub != none { ub * calc.abs(a) / (b * b) },
   ))
-  let terms = (dividend, divisor)
-  let quotient = as-float(dividend) / as-float(divisor)
-
-  let error = if terms.any(x => as-uncertainty(x) != none) {
-    let (a, b) = (as-float(dividend), as-float(divisor))
-    let (ua, ub) = (as-uncertainty(dividend), as-uncertainty(divisor))
-    rss((
-      if ua != none { ua / calc.abs(b) },
-      if ub != none { ub * calc.abs(a) / (b * b) },
-    ))
-  }
-  let round = get-sig-figs(terms.filter(x => not x.at("constant", default: false)).map(x => (x.info, as-round(x))))
-  return flag-special((
-    float: quotient,
-    uncertainty: error,
-    info: create-info(quotient, error, result-e(quotient, round: round)),
-    round: round,
-    unit: unit,
-    constant: terms.all(x => x.at("constant", default: false)),
-    source: make-source("div", terms),
-    args: merge-args(terms, unit: unit),
-  ))
+  make-result(
+    "div",
+    (dividend, divisor),
+    a / b,
+    error,
+    unit: units.multiply-unit((units.unit-of(dividend), units.invert-unit(units.unit-of(divisor)))),
+  )
 }
 
 #let pow(base, exponent) = {
@@ -154,7 +140,7 @@
   let exponent-uncertainty = as-uncertainty(exponent)
   // (messages that are built with repr/+ are only built when they are needed: assert would build them on every call)
   if not units.is-unitless(exponent) {
-    panic("pow: exponent must not carry a unit: " + repr(exponent.at("unit", default: none)))
+    panic("pow: exponent must not carry a unit: " + repr(units.unit-of(exponent)))
   }
   assert(
     units.is-unitless(base) or exponent-uncertainty == none,
@@ -168,10 +154,8 @@
   if base-float == 0 and exponent-float <= 0 { return undefined-result("pow", (base, exponent)) }
   if base-float < 0 and int(exponent-float) != exponent-float { return undefined-result("pow", (base, exponent)) }
 
-  let unit = units.pow-unit(base.at("unit", default: none), exponent-float)
   let result = calc.pow(base-float, exponent-float)
-
-  let error-terms = (
+  let error = rss((
     if base-uncertainty != none {
       if base-float != 0 {
         exponent-float * calc.abs(result) * (base-uncertainty / calc.abs(base-float))
@@ -184,25 +168,12 @@
     if exponent-uncertainty != none {
       calc.abs(result) * calc.abs(calc.ln(base-float)) * exponent-uncertainty
     },
-  )
-  let error = if error-terms.any(x => x != none) { rss(error-terms) }
+  ))
 
   if exponent.info.frac.len() == 0 and exponent.info.pm == none {
     exponent.constant = true
   }
-  let round = get-sig-figs(
-    (base, exponent).filter(x => not x.at("constant", default: false)).map(x => (x.info, as-round(x))),
-  )
-  return flag-special((
-    float: result,
-    uncertainty: error,
-    info: create-info(result, error, result-e(result, round: round)),
-    round: round,
-    unit: unit,
-    constant: (base, exponent).all(x => x.at("constant", default: false)),
-    source: make-source("pow", (base, exponent)),
-    args: merge-args((base, exponent), unit: unit),
-  ))
+  make-result("pow", (base, exponent), result, error, unit: units.pow-unit(units.unit-of(base), exponent-float))
 }
 
 #let exp(exponent) = pow(e, exponent)
@@ -215,7 +186,7 @@
   let radicand-uncertainty = as-uncertainty(radicand)
   if int(index-float) != index-float { panic("only integer index is allowed. index: " + str(index-float)) }
   assert(
-    radicand.at("unit", default: none) == none or index-uncertainty == none,
+    units.unit-of(radicand) == none or index-uncertainty == none,
     message: "root: index must be exact (no uncertainty) when radicand carries a unit.",
   )
 
@@ -223,35 +194,20 @@
     return undefined-result("root", (radicand, index))
   }
 
-  let unit = units.root-unit(radicand.at("unit", default: none), index-float)
   let result = calc.root(radicand-float, int(index-float))
-
-  let error-terms = (
+  let error = rss((
     if radicand-uncertainty != none and radicand-float != 0 {
       calc.abs(result) * (radicand-uncertainty / calc.abs(radicand-float)) / calc.abs(index-float)
     },
     if index-uncertainty != none {
       calc.abs(result) * calc.abs(calc.ln(radicand-float)) * index-uncertainty / (index-float * index-float)
     },
-  )
-  let error = if error-terms.any(x => x != none) { rss(error-terms) }
+  ))
 
   if index.info.pm == none {
     index.constant = true
   }
-  let round = get-sig-figs(
-    (radicand, index).filter(x => not x.at("constant", default: false)).map(x => (x.info, as-round(x))),
-  )
-  return flag-special((
-    float: result,
-    uncertainty: error,
-    info: create-info(result, error, result-e(result, round: round)),
-    round: round,
-    unit: unit,
-    constant: (radicand, index).all(x => x.at("constant", default: false)),
-    source: make-source("root", (radicand, index)),
-    args: merge-args((radicand, index), unit: unit),
-  ))
+  make-result("root", (radicand, index), result, error, unit: units.pow-unit(units.unit-of(radicand), 1 / index-float))
 }
 
 #let sqrt(radicand) = root(radicand, normalise-constant(2))
@@ -269,29 +225,15 @@
 
   let result = calc.log(value-float, base: base-float)
   let ln-base = calc.ln(base-float)
-
-  let error-terms = (
+  let error = rss((
     if value-uncertainty != none {
       value-uncertainty / (calc.abs(value-float) * calc.abs(ln-base))
     },
     if base-uncertainty != none {
       calc.abs(result) * base-uncertainty / (calc.abs(base-float) * calc.abs(ln-base))
     },
-  )
-  let error = if error-terms.any(x => x != none) { rss(error-terms) }
-  let round = get-sig-figs(
-    (value, base).filter(x => not x.at("constant", default: false)).map(x => (x.info, as-round(x))),
-  )
-
-  return flag-special((
-    float: result,
-    uncertainty: error,
-    info: create-info(result, error, result-e(result, round: round)),
-    round: round,
-    constant: (value, base).all(x => x.at("constant", default: false)),
-    source: make-source("log", (value, base)),
-    args: merge-args((value, base), unit: none),
   ))
+  make-result("log", (value, base), result, error)
 }
 
 #let ln(value) = log(value, e)
@@ -326,19 +268,6 @@
   )
 }
 
-#let trig-result(name, result, error, angle, fixed-e: none) = {
-  let round = get-sig-figs((angle,).filter(x => not x.at("constant", default: false)).map(x => (x.info, as-round(x))))
-  (
-    float: result,
-    uncertainty: error,
-    info: create-info(result, error, if fixed-e != none { fixed-e } else { result-e(result, round: round) }),
-    round: round,
-    constant: angle.at("constant", default: false),
-    source: make-source(name, angle),
-    args: merge-args((angle,), unit: none),
-  )
-}
-
 #let snap-zero(result, angle) = if calc.abs(result) < 1e-15 and calc.abs(angle.rad()) > 1e-3 { 0.0 } else { result }
 
 #let sin(angle) = {
@@ -346,7 +275,7 @@
   let (value, uncertainty) = angle-parts(angle, "sin")
   let result = snap-zero(calc.sin(value), value)
   let error = if uncertainty != none { calc.abs(calc.cos(value)) * uncertainty }
-  trig-result("sin", result, error, angle, fixed-e: 0)
+  make-result("sin", (angle,), result, error, e: 0, source: make-source("sin", angle))
 }
 
 #let cos(angle) = {
@@ -354,7 +283,7 @@
   let (value, uncertainty) = angle-parts(angle, "cos")
   let result = snap-zero(calc.cos(value), value)
   let error = if uncertainty != none { calc.abs(calc.sin(value)) * uncertainty }
-  trig-result("cos", result, error, angle, fixed-e: 0)
+  make-result("cos", (angle,), result, error, e: 0, source: make-source("cos", angle))
 }
 
 #let tan(angle) = {
@@ -363,7 +292,7 @@
   if calc.abs(calc.cos(value)) < 1e-15 { return undefined-result("tan", angle) }
   let result = snap-zero(calc.tan(value), value)
   let error = if uncertainty != none { uncertainty / calc.pow(calc.cos(value), 2) }
-  trig-result("tan", result, error, angle)
+  make-result("tan", (angle,), result, error, source: make-source("tan", angle))
 }
 
 #let inverse-trig-result(name, function, derivative, value, unit) = {
@@ -373,14 +302,12 @@
   let divider = angle-units.at(str(unit), default: 1deg)
   let result = function(value-float) / divider
   let error = if value-uncertainty != none { derivative(value-float) * value-uncertainty * 1rad / divider }
-  let round = get-sig-figs((value,).filter(x => not x.at("constant", default: false)).map(x => (x.info, as-round(x))))
-  (
-    float: result,
-    uncertainty: error,
-    info: create-info(result, error, result-e(result, round: round)),
-    round: round,
+  make-result(
+    name,
+    (value,),
+    result,
+    error,
     unit: (numerator: ((unit, "1"),), denominator: ()),
-    constant: value.at("constant", default: false),
     source: make-source(name, value),
     args: value.at("args", default: none),
   )
@@ -413,21 +340,17 @@
 }
 
 #let apply-prefix(value, unit, in-numerator) = {
-  let prefix = if type(unit.at(0)) != symbol and unit.at(0).len() != 1 { unit.at(0).first() }
   let unit-name = unit.at(0)
-  if prefix != none and prefix in prefixes.keys() and not unit-name in units.base-si-units {
-    let actual-unit = unit-name.slice(prefix.len())
-    if actual-unit in units.base-si-units or actual-unit in units.si-conversions.keys() or actual-unit == "g" {
-      unit-name = actual-unit
-    } else {
-      prefix = none
-    }
-  } else {
-    prefix = none
+  // only prefixes of units that are converted are split off; kg is a base unit with a prefix
+  let parts = if unit-name not in units.base-si-units { split-unit-prefix(unit-name) }
+  let prefix = if parts != none and parts.first() != "" {
+    let base = parts.last()
+    if base in units.base-si-units or base in units.si-conversions { parts.first() }
   }
+  if prefix != none { unit-name = parts.last() }
 
   if prefix != none {
-    let prefix-e = prefixes.at(prefix)
+    let prefix-e = prefix-exponents.at(normalize-micro(str(prefix)), default: 0)
     let removal-unit = (
       numerator: ((if unit-name == "g" { "kg" } else { unit-name }, unit.at(1)),),
       denominator: ((unit.at(0), unit.at(1)),),
@@ -439,14 +362,12 @@
     // stupid kilograms
     let correction = if unit-name == "g" { -3 } else { 0 }
     let exponent = (prefix-e + correction) * int(unit.at(1)) * sign
-    let multiplier = const(
-      (
-        float: calc.pow(10, exponent),
-        info: (int: "1", frac: "", sign: "+", pm: none, e: str(exponent)),
-        unit: removal-unit,
-        args: arguments(omit-unity-mantissa: true),
-      ),
-    )
+    let multiplier = normalise-constant(make-quantity(
+      calc.pow(10, exponent),
+      info: parse-numeral("1e" + number-to-str(exponent)),
+      unit: removal-unit,
+      args: arguments(omit-unity-mantissa: true),
+    ))
     value = mul((
       value,
       multiplier,
@@ -468,36 +389,26 @@
   let removal-unit = unit-conversion.unit
   removal-unit.denominator.push(unit)
 
-  let multiplier-value = if factor != none {
-    unit-conversion.factor
-  } else { "" }
-
   let multiplier
 
   if factor != none {
-    multiplier = const(
-      (
-        float: if multiplier-value != "" { float(multiplier-value) } else { 1 },
-        info: if multiplier-value != "" { zero.impl.parsing.parse-numeral(multiplier-value) } else {
-          (int: "", frac: "", sign: "+", pm: none, e: none)
-        },
-        unit: (numerator: removal-unit.numerator, denominator: ()),
-        args: arguments(omit-unity-mantissa: true),
-      ),
-    )
+    multiplier = normalise-constant(make-quantity(
+      float(factor),
+      info: parse-numeral(factor),
+      unit: (numerator: removal-unit.numerator, denominator: ()),
+      args: arguments(omit-unity-mantissa: true),
+    ))
     if unit.at(1) != "1" {
-      multiplier = pow(multiplier, const(unit.at(1)))
+      multiplier = pow(multiplier, normalise-constant(unit.at(1)))
       multiplier.source = none
     }
 
-    let x = const(
-      (
-        float: 1,
-        info: (int: "1", frac: "", sign: "+", pm: none, e: none),
-        unit: (numerator: removal-unit.denominator, denominator: ()),
-        args: arguments(omit-unity-mantissa: true),
-      ),
-    )
+    let x = normalise-constant(make-quantity(
+      1,
+      info: parse-numeral("1"),
+      unit: (numerator: removal-unit.denominator, denominator: ()),
+      args: arguments(omit-unity-mantissa: true),
+    ))
     if in-numerator {
       multiplier = div(multiplier, x)
     } else {
@@ -507,16 +418,7 @@
     if not in-numerator {
       removal-unit = (numerator: removal-unit.denominator, denominator: removal-unit.numerator)
     }
-    multiplier = const(
-      (
-        float: if multiplier-value != "" { float(multiplier-value) } else { 1 },
-        info: if multiplier-value != "" { zero.impl.parsing.parse-numeral(multiplier-value) } else {
-          (int: "", frac: "", sign: "+", pm: none, e: none)
-        },
-        unit: removal-unit,
-        args: arguments(omit-unity-mantissa: true),
-      ),
-    )
+    multiplier = normalise-constant(make-quantity(1, info: empty-info, unit: removal-unit, args: arguments(omit-unity-mantissa: true)))
   }
 
   value = mul((
@@ -527,12 +429,7 @@
   if offset != none and (value.unit.numerator.len() == 1 and value.unit.denominator.len() == 0) {
     value = add((
       value,
-      const((
-        float: float(offset),
-        info: zero.impl.parsing.parse-numeral(offset),
-        unit: unit-conversion.unit,
-        args: arguments(),
-      )),
+      normalise-constant(make-quantity(float(offset), info: parse-numeral(offset), unit: unit-conversion.unit)),
     ))
   }
 
@@ -563,25 +460,20 @@
   return result
 }
 #let convert-units(quantity, unit, args: arguments()) = {
-  let one = (float: 1, info: (int: "1", frac: "", sign: "+", pm: none, e: none), unit: unit, args: arguments())
+  let one = make-quantity(1, info: parse-numeral("1"), unit: unit)
   let one-si = convert-units-to-si(one)
   assert(
     not unit.numerator.any(x => units.si-conversions.at(x.at(0), default: (:)).at("offset", default: none) != none),
     message: "convert-units: units with an offset (°C) are not supported as target",
   )
   let si = convert-units-to-si(quantity)
-  if not units.equal(si.at("unit", default: none), one-si.at("unit", default: none)) {
-    panic("convert-units: cannot convert " + repr(quantity.at("unit", default: none)) + " into " + repr(unit))
+  if not units.equal(units.unit-of(si), units.unit-of(one-si)) {
+    panic("convert-units: cannot convert " + repr(units.unit-of(quantity)) + " into " + repr(unit))
   }
   let factor = as-float(one-si)
   let result = mul((
     si,
-    const((
-      float: 1 / factor,
-      info: create-info(1 / factor, none, result-e(1 / factor)),
-      unit: units.multiply-unit((unit, units.invert-unit(one-si.unit))),
-      args: arguments(),
-    )),
+    normalise-constant(make-quantity(1 / factor, unit: units.multiply-unit((unit, units.invert-unit(one-si.unit))))),
   ))
   let named = quantity.at("args", default: none)
   named = if named == none { (:) } else { named.named() }
@@ -591,4 +483,12 @@
   result.args = arguments(..(named + args.named()))
   result.source = make-source("mul", (quantity,))
   return result
+}
+
+/// A value from `utility.read-value` in the unit `target` (unchanged if it
+/// has no unit, there is no target or it is already in that unit).
+#let to-unit(value, target) = {
+  if value.unit == none or target == none or units.equal(value.unit, target) { return value }
+  let converted = convert-units(value.data, target)
+  (float: float(as-float(converted)), uncertainty: as-uncertainty(converted), unit: target, data: converted)
 }

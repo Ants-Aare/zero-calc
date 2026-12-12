@@ -1,4 +1,3 @@
-#import "@preview/zero:0.7.1"
 #import "@preview/parsely:0.1.1"
 #import "arithmetic.typ"
 #import "utility.typ"

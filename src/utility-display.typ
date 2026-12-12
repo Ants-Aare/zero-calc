@@ -1,7 +1,16 @@
 #import "utility.typ"
 #import "operations.typ"
 #import "units.typ"
-#import "@preview/zero:0.7.1"
+// zero's functions, not zero itself (see utility.typ)
+#import "../../zero/src/zero.typ": (
+  num as zero-num,
+  impl.num-state,
+  impl.assertions.assert-option,
+  impl.rounding.round as round-digits,
+  impl.rounding.round-to-uncertainty,
+  impl.units.qty as zero-qty,
+  impl.units.unit as zero-unit,
+)
 
 #let method-prec-table = (add: 1, sub: 1, neg: 2, mul: 2.5, div: 2.5)
 #let method-prec(value) = {
@@ -20,15 +29,10 @@
         if r == none { (:) } else { r }
       }
   )
-  let pm = info.at("pm", default: none)
-  if pm == none or pm == () {
-    pm = ("0", "")
-  } else if type(pm.first()) == array {
-    pm = pm.first()
-  }
+  let pm = utility.pm-pairs(info.at("pm", default: none)).at(0, default: ("0", ""))
   let (int, frac) = (info.int, info.frac)
   if info.at("pm", default: none) not in (none, ()) and round.follow-uncertainty {
-    (int, frac, pm) = zero.impl.rounding.round-to-uncertainty(
+    (int, frac, pm) = round-to-uncertainty(
       int,
       frac,
       pm,
@@ -37,7 +41,7 @@
       precision: round.uncertainty-precision,
     )
   } else if round.precision not in (auto, none) {
-    (int, frac) = zero.impl.rounding.round(int, frac, sign: info.sign, ..round)
+    (int, frac) = round-digits(int, frac, sign: info.sign, ..round)
   }
   value.info = if part == "value" {
     info + (int: int, frac: frac, pm: none)
@@ -61,12 +65,12 @@
     value.uncertainty = none
     value
   } else {
-    let pm = if pm in (none, ()) { ("0", "") } else if type(pm.first()) == array { pm.first() } else { pm }
+    let pm = utility.pm-pairs(pm).at(0, default: ("0", ""))
     let round = utility.as-round(value)
     let precision = if round != none { round.at("uncertainty-precision", default: none) }
     (
       info: (int: pm.at(0), frac: pm.at(1), sign: "+", pm: none, e: info.at("e", default: none)),
-      unit: value.at("unit", default: none),
+      unit: units.unit-of(value),
       round: if precision == none {
         none
       } else if type(precision) == dictionary {
@@ -81,7 +85,8 @@
 
 #let display-info(value, part: "both", call-args: none) = {
   if call-args != none { value = utility.with-call-args(value, call-args) }
-  assert(part in ("both", "value", "error"), message: "display: part must be \"both\", \"value\" or \"error\".")
+  // only called for an invalid value: this runs for every displayed result
+  if part not in ("both", "value", "error") { assert-option(part, "part", ("both", "value", "error")) }
   if utility.is-undefined(value) {
     return utility.create-result-metadata(value) + text("undefined")
   }
@@ -134,22 +139,22 @@
   }
   let result = context {
     let value = value
-    if value.at("unit", default: none) != none {
+    if units.unit-of(value) != none {
       value = apply-preferred-units(value, utility.zcalc-state.get().preferred-units)
     }
     let empty = value.info.int == "" and value.info.frac == ""
-    if not empty { value = select-part(value, part, zero.impl.num-state.get()) }
+    if not empty { value = select-part(value, part, num-state.get()) }
     let args = value.at("args", default: ())
-    let displayed-value = if value.at("unit", default: none) == none {
+    let displayed-value = if units.unit-of(value) == none {
       if empty {
-        zero.num(round: utility.as-round(value), ..args)
+        zero-num(round: utility.as-round(value), ..args)
       } else {
-        zero.num(value.info, round: utility.as-round(value), ..args)
+        zero-num(value.info, round: utility.as-round(value), ..args)
       }
     } else if empty {
-      zero.zi.units.unit(value.unit, ..args)
+      zero-unit(value.unit, ..args)
     } else {
-      zero.zi.units.qty(value.info, value.unit, round: utility.as-round(value), ..args)
+      zero-qty(value.info, value.unit, round: utility.as-round(value), ..args)
     }
 
     displayed-value.children.slice(1).join()
@@ -176,8 +181,10 @@
 }
 
 #let method-options(show-error, depth, frozen, product, fraction, show-units, exponential) = {
-  assert(fraction in ("fraction", "inline"), message: "display: fraction must be \"fraction\" or \"inline\".")
-  assert(exponential in ("power", "function"), message: "display: exponential must be \"power\" or \"function\".")
+  if fraction not in ("fraction", "inline") { assert-option(fraction, "fraction", ("fraction", "inline")) }
+  if exponential not in ("power", "function") {
+    assert-option(exponential, "exponential", ("power", "function"))
+  }
   (
     show-error: show-error,
     depth: depth,
@@ -190,7 +197,7 @@
 }
 
 #let product-symbol(o) = {
-  let product = if o.product == auto { zero.impl.num-state.get().product } else { o.product }
+  let product = if o.product == auto { num-state.get().product } else { o.product }
   if product == none { h(0.15em) } else { product }
 }
 
@@ -276,10 +283,10 @@
   }
 }
 
+#let has-error(x) = not utility.is-constant(x) and utility.as-uncertainty(x) not in (none, 0)
+
 #let deduplicate-errors(errors, consider-value: true) = {
-  let errors = errors.filter(x => (
-    not x.at("constant", default: false) and utility.as-uncertainty(x) not in (none, 0)
-  ))
+  let errors = errors.filter(has-error)
   let dedup-errors = errors.dedup(key: x => if consider-value {
     (utility.as-uncertainty(x), utility.as-float(x))
   } else { utility.as-uncertainty(x) })
@@ -293,8 +300,6 @@
   }
   dedup-errors
 }
-
-#let has-error(x) = not x.at("constant", default: false) and utility.as-uncertainty(x) not in (none, 0)
 
 #let error-method-tree(value, o) = {
   value = utility.normalise-quantity(value, allow-special: true)

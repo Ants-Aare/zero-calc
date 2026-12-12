@@ -1,113 +1,35 @@
-#import "@preview/zero:0.7.1": *
-#import impl.utility: *
+// Only the functions of zero, not zero itself: a module holding all of zero
+// makes every function using this module noticeably slower.
+#import "../../zero/src/zero.typ": (
+  impl.parsing.decompose-unsigned-float-numeral,
+  impl.parsing.parse-numeral,
+  impl.rounding.count-leading-zeros,
+  impl.rounding.get-rounding-digit,
+  impl.utility.info-to-float,
+  impl.utility.info-to-uncertainty,
+  impl.utility.retrieve-metadata,
+  impl.utility.shift-decimal-left,
+)
 #import "units.typ"
 
-#let symbol-names = (
-  math.alpha: "alpha",
-  math.Alpha: "Alpha",
-  math.beta: "beta",
-  math.Beta: "Beta",
-  math.gamma: "gamma",
-  math.Gamma: "Gamma",
-  math.delta: "delta",
-  math.Delta: "Delta",
-  math.epsilon: "epsilon",
-  math.Epsilon: "Epsilon",
-  math.zeta: "zeta",
-  math.Zeta: "Zeta",
-  math.eta: "eta",
-  math.Eta: "Eta",
-  math.theta: "theta",
-  math.Theta: "Theta",
-  math.iota: "iota",
-  math.Iota: "Iota",
-  math.kappa: "kappa",
-  math.Kappa: "Kappa",
-  math.lambda: "lambda",
-  math.Lambda: "Lambda",
-  math.mu: "mu",
-  math.Mu: "Mu",
-  math.nu: "nu",
-  math.Nu: "Nu",
-  math.xi: "xi",
-  math.Xi: "Xi",
-  math.omicron: "omicron",
-  math.Omicron: "Omicron",
-  math.pi: "pi",
-  math.Pi: "Pi",
-  math.rho: "rho",
-  math.Rho: "Rho",
-  math.sigma: "sigma",
-  math.Sigma: "Sigma",
-  math.tau: "tau",
-  math.Tau: "Tau",
-  math.upsilon: "upsilon",
-  math.Upsilon: "Upsilon",
-  math.phi: "phi",
-  math.Phi: "Phi",
-  math.chi: "chi",
-  math.Chi: "Chi",
-  math.psi: "psi",
-  math.Psi: "Psi",
-  math.omega: "omega",
-  math.Omega: "Omega",
-)
+/// Converts an int or float to a string with an ASCII hyphen-minus
+/// (`str` writes negative numbers with the minus sign U+2212).
+/// -> str
+#let number-to-str(value) = str(value).replace("−", "-")
 
+/// The exponent of a number info as an int (0 without exponent).
+/// -> int
+#let info-exponent(info) = if info.e == none { 0 } else { int(info.e) }
 
-#let prefixes = (
-  "k": 3,
-  "M": 6,
-  "G": 9,
-  "T": 12,
-  "P": 15,
-  "E": 18,
-  "d": -1,
-  "c": -2,
-  "m": -3,
-  "µ": -6,
-  "n": -9,
-  "p": -12,
-  "f": -15,
-  "a": -18,
-)
+/// Whether the uncertainty `pm` of a number info is asymmetric, i.e. a pair
+/// of (integer, fractional) tuples instead of a single one.
+/// -> bool
+#let is-asymmetric(pm) = pm not in (none, ()) and type(pm.first()) == array
 
-#let typst-builtin-symbol = [--].func()
-#let valid-number-regex = regex("[+\-]?(\d+\.\d*|\d*\.\d+|\d+)([e][+\-]?\d+)?")
-#let invisible-symbols = regex("[, \)]")
-#let illegal-symbols = regex("[.−\(]")
-
-#let to-str(content) = {
-  if content == none {
-    return none
-  } else if type(content) == str {
-    content
-  } else if content.has("text") {
-    // operators like `exp` or `max` (math.op) hold content, not a string
-    if type(content.text) != str {
-      to-str(content.text)
-    } else {
-      symbol-names.at(content.text, default: content.text)
-    }
-  } else if content.func() == math.attach {
-    (
-      to-str(content.base) + "-",
-      to-str(content.at("b", default: none)),
-      to-str(content.at("br", default: none)),
-      to-str(content.at("bl", default: none)),
-      to-str(content.at("t", default: none)),
-      to-str(content.at("tr", default: none)),
-      to-str(content.at("tl", default: none)),
-    )
-      .filter(x => x != none)
-      .join()
-  } else if content.has("children") {
-    content.children.map(to-str).join("")
-  } else if content.has("body") {
-    to-str(content.body)
-  } else if content == [ ] {
-    "-"
-  }
-}
+/// The (integer, fractional) tuples of the uncertainty `pm` of a number info:
+/// none, one (symmetric) or two (asymmetric).
+/// -> array
+#let pm-pairs(pm) = if pm in (none, ()) { () } else if is-asymmetric(pm) { pm } else { (pm,) }
 
 #let as-float(value) = {
   if value.at("float", default: none) != none {
@@ -136,13 +58,15 @@
   return value.at("round", default: none)
 }
 
-#let is-finite(x) = type(x) != float or (x == x and calc.abs(x) != float.inf)
+#let is-constant(x) = x.at("constant", default: false)
+
+#let is-finite(x) = type(x) in (int, float) and x == x and calc.abs(x) != float.inf
 
 #let round-float-noise(x) = {
   if x == none or x == 0 or type(x) != float or not is-finite(x) { return x }
   let n = 12 - calc.floor(calc.log(calc.abs(x), base: 10))
   if calc.abs(n) > 22 { return x }
-  let scale = float("1e" + str(calc.abs(n)).replace("−", "-"))
+  let scale = float("1e" + str(calc.abs(n)))
   if n >= 0 { float(calc.round(x * scale)) / scale } else { float(calc.round(x / scale)) * scale }
 }
 
@@ -151,18 +75,14 @@
   let value = round.at(key, default: none)
   if value == auto { none } else { value }
 }
-#let leading-zeros(digits) = digits.len() - digits.trim("0", at: start).len()
-#let int-e(info) = if info.e == none { 0 } else { int(info.e) }
-
-#let figures-to-places(int, frac, precision) = {
-  let digits = int + frac
-  if digits.trim("0") == "" { return 0 }
-  precision + leading-zeros(digits) - int.len()
-}
+// decimal places of a number rounded to `precision` in `mode` ("places" or "figures")
+#let precision-to-places(int, frac, mode, precision) = (
+  get-rounding-digit(int, frac, mode, precision) - int.len()
+)
 
 #let places-to-figures(int, frac, places) = {
   let digits = int + frac
-  let lead = leading-zeros(digits)
+  let lead = count-leading-zeros(digits)
   if lead == digits.len() { return calc.max(1, places + 1) }
   calc.max(1, places + int.len() - lead)
 }
@@ -172,27 +92,34 @@
   if mode == none { mode = "places" }
   let precision = round-option(round, "precision")
   let (int, frac) = (info.int, info.frac)
-  let places = if precision == none { frac.len() } else if mode == "figures" {
-    figures-to-places(int, frac, precision)
-  } else { precision }
+  let places = if precision == none { frac.len() } else { precision-to-places(int, frac, mode, precision) }
   let figures = if precision != none and mode == "figures" { precision } else {
     places-to-figures(int, frac, places)
   }
-  let result = (e: int-e(info), places: places, figures: figures, u-places: none, u-figures: none)
-  let pm = info.at("pm", default: none)
-  if pm not in (none, ()) {
-    if type(pm.first()) == array { pm = pm.first() }
-    let (pint, pfrac) = pm
+  let result = (
+    e: info-exponent(info),
+    places: places,
+    figures: figures,
+    u-places: none,
+    u-figures: none,
+  )
+  let pm = pm-pairs(info.at("pm", default: none))
+  if pm != () {
+    let (pint, pfrac) = pm.first()
     let spec = round-option(round, "uncertainty-precision")
     let u-places = if spec == none { pfrac.len() } else if type(spec) == dictionary { spec.places } else {
-      figures-to-places(pint, pfrac, spec)
+      precision-to-places(pint, pfrac, "figures", spec)
     }
     let u-figures = if type(spec) == int { spec } else { places-to-figures(pint, pfrac, u-places) }
     result += (u-places: u-places, u-figures: u-figures)
   }
   result
 }
-#let get-last-digits(infos) = {
+// the digits of the operands (constants don't limit the precision)
+#let operand-infos(terms) = terms.filter(x => not is-constant(x)).map(x => (x.info, as-round(x)))
+
+#let get-last-digits(terms) = {
+  let infos = operand-infos(terms)
   if infos == () { return none }
   let digits = infos.map(((info, round)) => operand-digits(info, round))
   let value = calc.min(calc.max(..digits.map(d => d.e - d.places)), calc.min(..digits.map(d => d.e)))
@@ -202,7 +129,8 @@
   (value: value, uncertainty: uncertainty)
 }
 
-#let get-sig-figs(infos) = {
+#let get-sig-figs(terms) = {
+  let infos = operand-infos(terms)
   if infos == () { return none }
   let digits = infos.map(((info, round)) => operand-digits(info, round))
   let round = (precision: calc.min(..digits.map(d => d.figures)), mode: "figures", pad: true)
@@ -245,12 +173,15 @@
   if terms != () { calc.sqrt(terms.map(t => t * t).sum()) }
 }
 
+// the info of a number that is not shown (a bare unit)
+#let empty-info = (int: "", frac: "", sign: "+", pm: none, e: none)
+
 #let create-info(value, uncertainty, e) = {
-  if not is-finite(value) { return impl.parsing.parse-numeral(value) }
+  if not is-finite(value) { return parse-numeral(value) }
   let value = round-float-noise(value)
   let uncertainty = round-float-noise(uncertainty)
-  let (integer, fractional) = impl.utility.shift-decimal-left(
-    ..impl.parsing.decompose-unsigned-float-numeral(str(calc.abs(value))),
+  let (integer, fractional) = shift-decimal-left(
+    ..decompose-unsigned-float-numeral(str(calc.abs(value))),
     digits: e,
   )
   return (
@@ -258,12 +189,12 @@
     frac: fractional,
     sign: if value >= 0 { "+" } else { "-" },
     pm: if uncertainty != none {
-      impl.utility.shift-decimal-left(
-        ..impl.parsing.decompose-unsigned-float-numeral(str(calc.abs(uncertainty))),
+      shift-decimal-left(
+        ..decompose-unsigned-float-numeral(str(calc.abs(uncertainty))),
         digits: e,
       )
     },
-    e: if e != 0 { str(e).replace("−", "-") },
+    e: if e != 0 { number-to-str(e) },
   )
 }
 
@@ -310,6 +241,7 @@
 }
 #let is-undefined(x) = type(x) == dictionary and x.at("undefined", default: false)
 #let is-infinite(x) = type(x) == dictionary and x.at("infinite", default: false)
+#let any-undefined(..terms) = terms.pos().flatten().any(is-undefined)
 
 #let source-data(source) = source.data.value
 
@@ -334,7 +266,7 @@
 #let undefined-result(head, data) = (
   float: float.nan,
   uncertainty: none,
-  info: (int: "", frac: "", sign: "+", pm: none, e: none),
+  info: empty-info,
   round: none,
   unit: none,
   constant: false,
@@ -344,8 +276,8 @@
 )
 
 #let num-metadata(info, raw, args) = flag-special((
-  float: if type(raw) != float and type(raw) != int { impl.utility.info-to-float(info) } else { raw },
-  uncertainty: impl.utility.info-to-uncertainty(info),
+  float: if type(raw) != float and type(raw) != int { info-to-float(info) } else { raw },
+  uncertainty: info-to-uncertainty(info),
   info: info,
   args: args,
 ))
@@ -357,7 +289,7 @@
     if args == none { continue }
     let operand-named = args.named()
     let _ = operand-named.remove("round", default: none)
-    if not units.equal(term.at("unit", default: none), unit) {
+    if not units.equal(units.unit-of(term), unit) {
       let _ = operand-named.remove("alt", default: none)
     }
     named += operand-named
@@ -370,6 +302,34 @@
   let named = if inherited == none { (:) } else { inherited.named() }
   result.args = arguments(..(named + call.named()))
   result
+}
+
+/// A quantity from a value. Without `info`, the digits are created from the
+/// value and uncertainty, with the power of ten `e` (auto: from the value).
+#let make-quantity(value, uncertainty: none, unit: none, info: auto, e: auto, round: none, args: arguments()) = (
+  float: value,
+  uncertainty: uncertainty,
+  info: if info == auto { create-info(value, uncertainty, if e == auto { result-e(value) } else { e }) } else { info },
+  round: round,
+  unit: unit,
+  args: args,
+)
+
+/// The result of the operation `head` on `operands`. By default it is rounded
+/// to the significant figures of the operands (`round`), keeps them as its
+/// history (`source`) and takes their arguments (`args`).
+#let make-result(head, operands, value, uncertainty, unit: none, round: auto, e: auto, source: auto, args: auto) = {
+  let round = if round == auto { get-sig-figs(operands) } else { round }
+  flag-special((
+    float: value,
+    uncertainty: uncertainty,
+    info: create-info(value, uncertainty, if e == auto { result-e(value, round: round) } else { e }),
+    round: round,
+    unit: unit,
+    constant: operands.all(is-constant),
+    source: if source == auto { make-source(head, operands) } else { source },
+    args: if args == auto { merge-args(operands, unit: unit) } else { args },
+  ))
 }
 
 #let assert-usable(data) = {
@@ -391,12 +351,12 @@
 
 #let normalise-quantity(candidate, allow-special: false) = {
   let t = type(candidate)
-  let data = impl.utility.retrieve-metadata(candidate)
+  let data = retrieve-metadata(candidate)
   if data == none {
     if t == dictionary {
       data = candidate
     } else if (t == int or t == float or t == str or t == content) {
-      data = num-metadata(impl.parsing.parse-numeral(candidate), candidate, arguments())
+      data = num-metadata(parse-numeral(candidate), candidate, arguments())
     }
   }
   if data != none and not allow-special { assert-usable(data) }
@@ -408,6 +368,33 @@
   assert(not is-undefined(data), message: "zcalc: a constant cannot be undefined.")
   data.constant = true
   data
+}
+
+/// Whether a string starts like a number ("1.2", "-3,5", "2.5+-0.1", ...).
+#let looks-numeric(s) = s.trim().match(regex("^[-+−]?(\\d+([.,]\\d*)?|[.,]\\d+)")) != none
+
+/// Reads a number, a string like "1.2+-0.1", a zero number or quantity or a
+/// zcalc result as `(float, uncertainty, unit, data)`, where `data` is the
+/// quantity for further calculations (none for a plain int or float).
+/// Undefined and infinite results are only read with `allow-special: true`.
+#let read-value(value, allow-special: false) = {
+  if type(value) in (int, float) {
+    return (float: float(value), uncertainty: none, unit: none, data: none)
+  }
+  if type(value) == str {
+    if not looks-numeric(value) { panic("cannot interpret " + repr(value) + " as a number.") }
+    value = value.trim()
+  }
+  let readable = type(value) in (str, content) or (type(value) == dictionary and ("info" in value or "float" in value))
+  let data = if readable { normalise-quantity(value, allow-special: allow-special) }
+  if data == none {
+    panic(
+      "cannot interpret "
+        + repr(value)
+        + " as a number. Use floats, zero numbers/quantities, zero-calc results or strings like \"1.2+-0.1\".",
+    )
+  }
+  (float: float(as-float(data)), uncertainty: as-uncertainty(data), unit: units.unit-of(data), data: data)
 }
 
 #let normalise-quantities(quantities) = quantities.map(candidate => normalise-quantity(candidate))

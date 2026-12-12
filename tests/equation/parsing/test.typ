@@ -40,9 +40,9 @@
 #expect($exp(x) + exp(y)$, 2, x: 0, y: 0)
 #expect($v_max x$, 6, v-max: 2, x: 3)
 #expect($x_max - x_min$, 4, x-max: 5, x-min: 1)
-#assert.eq(zcalc.impl.utility.to-str($exp$.body), "exp")
-#assert.eq(zcalc.impl.utility.to-str($v_max$.body), "v-max")
-#assert.eq(zcalc.impl.utility.to-str($K_M$.body), "K-M")
+#assert.eq(zcalc.impl.arithmetic.to-str($exp$.body), "exp")
+#assert.eq(zcalc.impl.arithmetic.to-str($v_max$.body), "v-max")
+#assert.eq(zcalc.impl.arithmetic.to-str($K_M$.body), "K-M")
 
 // --- absolute values with bars inside larger expressions ----------------
 #expect($|a|$, 6, a: -6)

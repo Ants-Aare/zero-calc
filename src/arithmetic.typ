@@ -1,7 +1,115 @@
 #import "@preview/parsely:0.1.1"
+#import "../../zero/src/zero.typ": impl.utility.retrieve-metadata
 #import "utility.typ"
 #import "utility-display.typ"
 #import "operations.typ"
+
+#let symbol-names = (
+  math.alpha: "alpha",
+  math.Alpha: "Alpha",
+  math.beta: "beta",
+  math.Beta: "Beta",
+  math.gamma: "gamma",
+  math.Gamma: "Gamma",
+  math.delta: "delta",
+  math.Delta: "Delta",
+  math.epsilon: "epsilon",
+  math.Epsilon: "Epsilon",
+  math.zeta: "zeta",
+  math.Zeta: "Zeta",
+  math.eta: "eta",
+  math.Eta: "Eta",
+  math.theta: "theta",
+  math.Theta: "Theta",
+  math.iota: "iota",
+  math.Iota: "Iota",
+  math.kappa: "kappa",
+  math.Kappa: "Kappa",
+  math.lambda: "lambda",
+  math.Lambda: "Lambda",
+  math.mu: "mu",
+  math.Mu: "Mu",
+  math.nu: "nu",
+  math.Nu: "Nu",
+  math.xi: "xi",
+  math.Xi: "Xi",
+  math.omicron: "omicron",
+  math.Omicron: "Omicron",
+  math.pi: "pi",
+  math.Pi: "Pi",
+  math.rho: "rho",
+  math.Rho: "Rho",
+  math.sigma: "sigma",
+  math.Sigma: "Sigma",
+  math.tau: "tau",
+  math.Tau: "Tau",
+  math.upsilon: "upsilon",
+  math.Upsilon: "Upsilon",
+  math.phi: "phi",
+  math.Phi: "Phi",
+  math.chi: "chi",
+  math.Chi: "Chi",
+  math.psi: "psi",
+  math.Psi: "Psi",
+  math.omega: "omega",
+  math.Omega: "Omega",
+)
+
+
+#let valid-number-regex = regex("[+\-]?(\d+\.\d*|\d*\.\d+|\d+)([e][+\-]?\d+)?")
+#let invisible-symbols = regex("[, \)]")
+#let illegal-symbols = regex("[.−\(]")
+
+#let to-str(content) = {
+  if content == none {
+    return none
+  } else if type(content) == str {
+    content
+  } else if content.has("text") {
+    // operators like `exp` or `max` (math.op) hold content, not a string
+    if type(content.text) != str {
+      to-str(content.text)
+    } else {
+      symbol-names.at(content.text, default: content.text)
+    }
+  } else if content.func() == math.attach {
+    (
+      to-str(content.base) + "-",
+      to-str(content.at("b", default: none)),
+      to-str(content.at("br", default: none)),
+      to-str(content.at("bl", default: none)),
+      to-str(content.at("t", default: none)),
+      to-str(content.at("tr", default: none)),
+      to-str(content.at("tl", default: none)),
+    )
+      .filter(x => x != none)
+      .join()
+  } else if content.has("children") {
+    content.children.map(to-str).join("")
+  } else if content.has("body") {
+    to-str(content.body)
+  } else if content == [ ] {
+    "-"
+  }
+}
+
+// the name of a variable written in math, e.g. `K-M` for $K_M$
+#let leaf-name(it) = to-str(it).replace(invisible-symbols, "").replace(illegal-symbols, "-")
+
+// the constants that can be written in an equation
+#let constants = (e: calc.e, pi: calc.pi, tau: calc.tau)
+
+// math functions written as a prefix and the operation they stand for
+#let functions = (
+  ln: "ln",
+  exp: "exp",
+  sin: "sin",
+  cos: "cos",
+  tan: "tan",
+  arcsin: "asin",
+  arccos: "acos",
+  arctan: "atan",
+)
 
 #let grammar = (
   eq: (infix: $=$, prec: 0),
@@ -51,21 +159,15 @@
 )
 
 #let resolve-leaf-node(it, vars) = {
-  let content-to-str = utility.to-str(it)
-  let variable-name = content-to-str.replace(utility.invisible-symbols, "").replace(utility.illegal-symbols, "-")
+  let content-to-str = to-str(it)
+  let variable-name = leaf-name(it)
   let variable = vars.at(variable-name, default: none)
   let quantity = if variable == none {
-    if variable-name == "e" {
-      operations.e
-    } else if variable-name == "tau" {
-      operations.tau
-    } else if variable-name == "pi" {
-      operations.pi
-    }
+    if variable-name in constants { operations.normalise-constant(constants.at(variable-name)) }
   } else if variable != none {
     if type(variable) == function {
       let result = variable(..vars)
-      let candidate = utility.retrieve-metadata(result)
+      let candidate = retrieve-metadata(result)
       if candidate != none {
         candidate
       } else {
@@ -79,7 +181,7 @@
   }
 
   if (quantity == none) {
-    let number-match = content-to-str.match(utility.valid-number-regex)
+    let number-match = content-to-str.match(valid-number-regex)
     if (number-match != none) and (number-match.start == 0) and (number-match.end == content-to-str.len()) {
       quantity = operations.normalise-constant(content-to-str)
     }
@@ -171,14 +273,6 @@
   utility-display.display-info(result)
 }
 
-#let calculate-symbolica(tree, ..values) = {
-  return [hello]
-}
-
-// --- math equations as plain data (zcalc.impl.arithmetic.tree) ------------------
-
-// Pair bare bars `|a - c|` into abs(a - c): parsely only matches bars
-// when they span the whole sequence.
 #let pair-bars(body) = {
   if type(body) != content or not body.has("children") { return body }
   let is-bar(it) = type(it) == content and it.has("text") and it.text in ("|", "∣")
@@ -203,19 +297,6 @@
   out.join()
 }
 
-#let leaf-name(it) = utility.to-str(it).replace(utility.invisible-symbols, "").replace(utility.illegal-symbols, "-")
-
-#let functions = (
-  ln: "ln",
-  exp: "exp",
-  sin: "sin",
-  cos: "cos",
-  tan: "tan",
-  arcsin: "asin",
-  arccos: "acos",
-  arctan: "atan",
-)
-
 // Convert a parsely tree into plain data. Returns (node, labels) where
 // labels is an array of (name, content) pairs for every variable.
 #let to-data(node) = {
@@ -235,8 +316,8 @@
   }
 
   if type(node) == content {
-    let text = utility.to-str(node)
-    let number = text.match(utility.valid-number-regex)
+    let text = to-str(node)
+    let number = text.match(valid-number-regex)
     if number != none and number.start == 0 and number.end == text.len() {
       return ((num: float(text.replace(",", "."))), ())
     }

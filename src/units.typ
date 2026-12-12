@@ -37,30 +37,64 @@
   "g": (unit: (numerator: (("kg", "1"),), denominator: ()), factor: "1e-3"),
 )
 
+/// The unit of a value (none without one).
+#let unit-of(value) = value.at("unit", default: none)
+
 #let is-unitless(value) = {
-  if value.at("unit", default: none) == none or (value.unit.numerator == () and value.unit.denominator == ()) {
-    return true
-  }
-  return false
+  let unit = unit-of(value)
+  unit == none or (unit.numerator == () and unit.denominator == ())
 }
 
-#let units-to-signed-pairs(units) = {
+/// Reads a unit: `zi.m`, `zi.m()`, `zi.declare("mol L^-1")`, a string like
+/// `"mol L^-1"`, a zero quantity or zcalc result (its unit) or a unit dictionary.
+/// `none` and `auto` give none.
+#let resolve-unit(unit) = {
+  // imported here and not for the module: it would make every function using `units` slower (see utility.typ)
+  import "../../zero/src/zero.typ": zi.declare as declare-unit, impl.utility.retrieve-metadata
+  if unit in (none, auto) { return none }
+  if type(unit) == function { unit = unit() }
+  if type(unit) == str { unit = declare-unit(unit)() }
+  if type(unit) == content { unit = retrieve-metadata(unit) }
+  if type(unit) != dictionary { panic("cannot read a unit from " + repr(unit)) }
+  if "numerator" in unit { unit } else { unit-of(unit) }
+}
+
+// (name, signed exponent) of every unit component: the numerators of all units, then their denominators
+#let signed-exponents(units) = {
   units = units.filter(x => x != none)
-  return (
-    units.filter(x => x.numerator != ()).map(x => x.numerator.map(y => (y.at(0), float(y.at(1)))))
-      + units.filter(x => x.denominator != ()).map(x => x.denominator.map(y => (y.at(0), float("-" + y.at(1)))))
+  (
+    units.map(x => x.numerator.map(((name, exponent)) => (name, float(exponent))))
+      + units.map(x => x.denominator.map(((name, exponent)) => (name, -float(exponent))))
   ).join(default: ())
 }
 
-#let dict-to-unit(pairs) = if pairs.values().all(x => x == 0) { none } else {
-  (
-    numerator: pairs.filter(x => x > 0).map(x => str(x)).pairs(),
-    denominator: pairs.filter(x => x < 0).map(x => str(-x)).pairs(),
-  )
+// the summed exponent of every unit name
+#let sum-exponents(pairs) = {
+  let sum = (:)
+  for (name, exponent) in pairs {
+    sum.insert(name, sum.at(name, default: 0) + exponent)
+  }
+  sum
 }
 
-#let unit-to-dict(unit) = if unit == none { (:) } else {
-  unit.numerator.to-dict().map(x => float(x)) + unit.denominator.to-dict().map(x => -float(x))
+/// A unit as a dictionary of unit names and signed exponents, e.g. `(m: 1.0, s: -2.0)`.
+#let unit-to-dict(unit) = {
+  if unit == none { return (:) }
+  let exponents = (
+    unit.numerator.to-dict().map(x => float(x)) + unit.denominator.to-dict().map(x => -float(x))
+  )
+  // only a unit name that appears more than once needs its exponents summed
+  if exponents.len() == unit.numerator.len() + unit.denominator.len() { exponents } else {
+    sum-exponents(signed-exponents((unit,)))
+  }
+}
+
+/// The unit of a dictionary from `unit-to-dict` (none if every exponent is zero).
+#let dict-to-unit(exponents) = if exponents.values().all(x => x == 0) { none } else {
+  (
+    numerator: exponents.filter(x => x > 0).map(x => str(x)).pairs(),
+    denominator: exponents.filter(x => x < 0).map(x => str(-x)).pairs(),
+  )
 }
 
 #let equal(a, b) = {
@@ -68,40 +102,12 @@
   normalise(a) == normalise(b)
 }
 
-#let signed-pairs-to-unit(pairs) = if pairs.all(x => x.at(1) == 0) { none } else {
-  (
-    numerator: pairs.filter(x => x.at(1) > 0).map(x => (x.at(0), str(x.at(1)))),
-    denominator: pairs.filter(x => x.at(1) < 0).map(x => (x.at(0), str(-x.at(1)))),
-  )
-}
+#let multiply-unit(units) = dict-to-unit(sum-exponents(signed-exponents(units)))
 
-#let multiply-unit(units) = {
-  units = units-to-signed-pairs(units)
-  let sum = (:)
-  for (unit, exponent) in units {
-    let found = sum.at(unit, default: none)
-    if found == none {
-      sum.insert(unit, exponent)
-    } else {
-      sum.at(unit) = sum.at(unit) + exponent
-    }
-  }
-  dict-to-unit(sum)
-}
+#let invert-unit(unit) = if unit != none { (numerator: unit.denominator, denominator: unit.numerator) }
 
-#let invert-unit(units) = if units != none { (numerator: units.denominator, denominator: units.numerator) }
-
-#let pow-unit(unit, exponent) = {
-  if (unit == none) { return none }
-  let pairs = units-to-signed-pairs((unit,)).map(x => (x.at(0), x.at(1) * exponent))
-  signed-pairs-to-unit(pairs)
-}
-
-#let root-unit(unit, exponent) = {
-  if (unit == none) { return none }
-  let pairs = units-to-signed-pairs((unit,)).map(x => (x.at(0), x.at(1) / exponent))
-  signed-pairs-to-unit(pairs)
-}
+/// The unit raised to `exponent` (`1 / n` for the n-th root).
+#let pow-unit(unit, exponent) = if unit != none { dict-to-unit(unit-to-dict(unit).map(x => x * exponent)) }
 
 #let contains-unit(unit, rule) = {
   for (rule-unit, rule-exponent) in rule {
