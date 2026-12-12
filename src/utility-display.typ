@@ -3,7 +3,7 @@
 #import "units.typ"
 // zero's functions, not zero itself (see utility.typ)
 #import "../../zero/src/zero.typ": (
-  impl.assertions.assert-option, impl.num-state, impl.rounding.round as round-digits,
+  impl.assertions.assert-option, impl.default-state, impl.num-state, impl.rounding.round as round-digits,
   impl.rounding.round-to-uncertainty, impl.units.qty as zero-qty, impl.units.unit as zero-unit, num as zero-num,
 )
 
@@ -56,6 +56,7 @@
   let pm = info.at("pm", default: none)
   if part == "value" {
     let x = value.remove("source", default: none)
+    value = select-part(value, part, default-state)
     value.info.pm = none
     value.uncertainty = none
     value
