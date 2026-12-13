@@ -6,7 +6,7 @@
 #import "utility.typ": (
   any-undefined, as-float, as-round, as-uncertainty, create-add-result, empty-info, flag-special, get-last-digits,
   is-constant, make-quantity, make-result, make-source, merge-args, normalise-constant, normalise-quantity,
-  number-to-str, rss, undefined-result,
+  number-to-str, rss, undefined-result, with-args, without-args,
 )
 
 #let pi = normalise-constant(calc.pi)
@@ -449,9 +449,7 @@
   }
 
   if (result.args.at("exponent", default: none) == "eng") {
-    let named = result.args.named()
-    named.remove("exponent")
-    result.args = arguments(..result.args.pos(), ..named)
+    result.args = without-args(result.args, "exponent")
   }
 
   if not save-operations and result != quantity {
@@ -475,12 +473,8 @@
     si,
     normalise-constant(make-quantity(1 / factor, unit: units.multiply-unit((unit, units.invert-unit(one-si.unit))))),
   ))
-  let named = quantity.at("args", default: none)
-  named = if named == none { (:) } else { named.named() }
-  let _ = named.remove("alt", default: none)
-  let _ = named.remove("round", default: none)
   result.unit = unit
-  result.args = arguments(..(named + args.named()))
+  result.args = with-args(without-args(quantity.at("args", default: none), "alt", "round"), ..args.named())
   result.source = make-source("mul", (quantity,))
   return result
 }

@@ -44,9 +44,7 @@
     (int: pm.at(0), frac: pm.at(1), sign: "+", pm: none, e: info.at("e", default: none))
   }
   value.round = (precision: none)
-  let named = value.at("args", default: arguments()).named()
-  let _ = named.remove("round", default: none)
-  value.args = arguments(..value.at("args", default: arguments()).pos(), ..named)
+  value.args = utility.without-args(value.at("args", default: none), "round")
   value
 }
 
@@ -88,9 +86,7 @@
   }
   if not utility.is-finite(utility.as-float(value)) {
     value.round = none
-    let named = value.at("args", default: arguments()).named()
-    let _ = named.remove("round", default: none)
-    value.args = arguments(..named)
+    value.args = utility.without-args(value.at("args", default: none), "round")
   }
   let apply-preferred-units(value, preferred-units) = {
     if preferred-units == () {
@@ -99,9 +95,7 @@
 
     let use-unit(value, unit, rule) = {
       value.unit = unit
-      let named = value.at("args", default: arguments()).named()
-      named.insert("alt", rule.preferred.at("alt", default: auto))
-      value.args = arguments(..value.at("args", default: arguments()).pos(), ..named)
+      value.args = utility.with-args(value.at("args", default: none), alt: rule.preferred.at("alt", default: auto))
       value
     }
 
@@ -109,14 +103,14 @@
       if rule.match.unit == value.unit {
         value = use-unit(value, rule.preferred.unit, rule)
         if rule.factor != none {
-          value = operations.mul((value, operations.const(rule.factor)))
+          value = operations.mul((value, utility.normalise-constant(rule.factor)))
         }
       } else if not rule.exact-match {
         let units-dict = units.unit-to-dict(value.unit)
         let rule-units-dict = units.unit-to-dict(rule.match.unit)
         if units.contains-unit(units-dict, rule-units-dict) {
           if rule.factor != none {
-            value = operations.mul((value, operations.const(rule.factor)))
+            value = operations.mul((value, utility.normalise-constant(rule.factor)))
           }
           value = use-unit(
             value,
@@ -126,7 +120,7 @@
         } else if units.contains-unit(units-dict, rule-units-dict.map(x => -x)) {
           value.unit = units.multiply-unit((value.unit, rule.match.unit, units.invert-unit(rule.preferred.unit)))
           if rule.factor != none {
-            value = operations.div(value, operations.const(rule.factor))
+            value = operations.div(value, utility.normalise-constant(rule.factor))
           }
         }
       }

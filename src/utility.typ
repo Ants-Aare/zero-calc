@@ -277,25 +277,32 @@
   args: args,
 ))
 
+/// `args` (arguments or none) without the named arguments `keys`.
+#let without-args(args, ..keys) = {
+  if args == none { return arguments() }
+  let named = args.named()
+  for key in keys.pos() { let _ = named.remove(key, default: none) }
+  arguments(..args.pos(), ..named)
+}
+
+/// `args` (arguments or none) with the named arguments of `new` added or replaced.
+#let with-args(args, ..new) = {
+  if args == none { return arguments(..new.named()) }
+  arguments(..args.pos(), ..args.named(), ..new.named())
+}
+
 #let merge-args(terms, unit: none) = {
   let named = (:)
   for term in terms.rev() {
-    let args = term.at("args", default: none)
-    if args == none { continue }
-    let operand-named = args.named()
-    let _ = operand-named.remove("round", default: none)
-    if not units.equal(units.unit-of(term), unit) {
-      let _ = operand-named.remove("alt", default: none)
-    }
-    named += operand-named
+    // an operand's rounding never applies to the result, its alt text only with the same unit
+    let dropped = if units.equal(units.unit-of(term), unit) { ("round",) } else { ("round", "alt") }
+    named += without-args(term.at("args", default: none), ..dropped).named()
   }
   arguments(..named)
 }
 
 #let with-call-args(result, call) = {
-  let inherited = result.at("args", default: none)
-  let named = if inherited == none { (:) } else { inherited.named() }
-  result.args = arguments(..(named + call.named()))
+  result.args = with-args(result.at("args", default: none), ..call.named())
   result
 }
 

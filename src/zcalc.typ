@@ -570,7 +570,7 @@
   if value == none { return none }
   let value = utility.normalise-quantity(value)
   let target = utility.normalise-quantity(if type(unit) == function { unit() } else { unit })
-  let result = operations.convert-units(value, target.unit, args: arguments(..(target.args.named() + args.named())))
+  let result = operations.convert-units(value, target.unit, args: utility.with-args(target.args, ..args.named()))
   return utility-display.display-info(result)
 }
 
