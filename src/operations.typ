@@ -40,7 +40,11 @@
 #let sub(a, terms) = {
   if type(terms) != array { terms = (terms,) }
   let negative-terms = terms.map(x => {
-    if x.at("float", default: none) != none { x.float = -x.float }
+    if x.at("float", default: none) != none {
+      x.float = -x.float
+    } else if type(x.at("raw", default: none)) in (int, float) {
+      x.raw = -x.raw
+    }
     x.info.sign = if x.info.sign == "-" { "+" } else { "-" }
     x
   })
