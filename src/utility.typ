@@ -24,16 +24,15 @@
 /// -> array
 #let pm-pairs(pm) = if pm in (none, ()) { () } else if is-asymmetric(pm) { pm } else { (pm,) }
 
+/// The value as a float. Zero numbers and quantities made from a number keep it
+/// in `raw`, which is preferred over the digits in `info` (it has no rounding).
+/// Integers are returned as floats, so calculations cannot overflow.
+/// -> float
 #let as-float(value) = {
-  if value.at("float", default: none) != none {
-    value.float
-  } else if value.at("raw", default: none) != none and (type(value.raw) == int or type(value.raw) == float) {
-    value.raw
-  } else if value.at("info", default: none) != none {
-    info-to-float(value.info)
-  } else {
-    0
-  }
+  let x = value.at("float", default: none)
+  if x == none and type(value.at("raw", default: none)) in (int, float) { x = value.raw }
+  if x == none and value.at("info", default: none) != none { x = info-to-float(value.info) }
+  if x == none { 0.0 } else { float(x) }
 }
 #let as-uncertainty(value) = {
   if value.at("uncertainty", default: none) != none {
@@ -269,7 +268,7 @@
 )
 
 #let num-metadata(info, raw, args) = flag-special((
-  float: if type(raw) != float and type(raw) != int { info-to-float(info) } else { raw },
+  float: if type(raw) in (int, float) { float(raw) } else { info-to-float(info) },
   uncertainty: info-to-uncertainty(info),
   info: info,
   args: args,
@@ -357,6 +356,11 @@
     } else if (t == int or t == float or t == str or t == content) {
       data = num-metadata(parse-numeral(candidate), candidate, arguments())
     }
+  }
+  if data != none and data.at("float", default: none) == none and "info" in data {
+    data.float = as-float(data)
+    data.uncertainty = as-uncertainty(data)
+    data = flag-special(data)
   }
   if data != none and not allow-special { assert-usable(data) }
   data
