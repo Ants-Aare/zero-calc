@@ -66,7 +66,6 @@
   } else if type(content) == str {
     content
   } else if content.has("text") {
-    // operators like `exp` or `max` (math.op) hold content, not a string
     if type(content.text) != str {
       to-str(content.text)
     } else {
@@ -93,13 +92,10 @@
   }
 }
 
-// the name of a variable written in math, e.g. `K-M` for $K_M$
 #let leaf-name(it) = to-str(it).replace(invisible-symbols, "").replace(illegal-symbols, "-")
 
-// the constants that can be written in an equation
 #let constants = (e: calc.e, pi: calc.pi, tau: calc.tau)
 
-// math functions written as a prefix and the operation they stand for
 #let functions = (
   ln: "ln",
   exp: "exp",
@@ -277,7 +273,6 @@
   if type(body) != content or not body.has("children") { return body }
   let is-bar(it) = type(it) == content and it.has("text") and it.text in ("|", "∣")
   let children = body.children
-  // bars around the whole sequence are matched by the grammar already
   if children.filter(is-bar).len() == 2 and is-bar(children.first()) and is-bar(children.last()) { return body }
   let out = ()
   let open = none
@@ -297,8 +292,6 @@
   out.join()
 }
 
-// Convert a parsely tree into plain data. Returns (node, labels) where
-// labels is an array of (name, content) pairs for every variable.
 #let to-data(node) = {
   let many(children) = {
     let nodes = ()
@@ -356,7 +349,6 @@
   panic("cannot convert `" + head + "` into a tree")
 }
 
-// Variable names of a tree in order of first appearance.
 #let variable-names(node) = {
   if "var" in node { return (node.var,) }
   if "args" in node { return node.args.map(variable-names).flatten().dedup() }

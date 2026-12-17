@@ -77,9 +77,71 @@
   }
 }
 
+#let apply-preferred-units(value, preferred-units) = {
+  if preferred-units == () {
+    return value
+  }
+
+  let use-unit(value, unit, rule) = {
+    value.unit = unit
+    value.args = utility.with-args(value.at("args", default: none), alt: rule.preferred.at("alt", default: auto))
+    value
+  }
+
+  for rule in preferred-units {
+    if rule.match.unit == value.unit {
+      value = use-unit(value, rule.preferred.unit, rule)
+      if rule.factor != none {
+        value = operations.mul((value, utility.normalise-constant(rule.factor)))
+      }
+    } else if not rule.exact-match {
+      let units-dict = units.unit-to-dict(value.unit)
+      let rule-units-dict = units.unit-to-dict(rule.match.unit)
+      if units.contains-unit(units-dict, rule-units-dict) {
+        if rule.factor != none {
+          value = operations.mul((value, utility.normalise-constant(rule.factor)))
+        }
+        value = use-unit(
+          value,
+          units.multiply-unit((value.unit, units.invert-unit(rule.match.unit), rule.preferred.unit)),
+          rule,
+        )
+      } else if units.contains-unit(units-dict, rule-units-dict.map(x => -x)) {
+        value.unit = units.multiply-unit((value.unit, rule.match.unit, units.invert-unit(rule.preferred.unit)))
+        if rule.factor != none {
+          value = operations.div(value, utility.normalise-constant(rule.factor))
+        }
+      }
+    }
+  }
+  return value
+}
+
+#let show-info(value, part) = {
+  let value = value
+  if units.unit-of(value) != none {
+    value = apply-preferred-units(value, utility.zcalc-state.get().preferred-units)
+  }
+  let empty = value.info.int == "" and value.info.frac == ""
+  if not empty { value = select-part(value, part, num-state.get()) }
+  let args = value.at("args", default: ())
+  let displayed-value = if units.unit-of(value) == none {
+    if empty {
+      zero-num(round: utility.as-round(value), ..args)
+    } else {
+      zero-num(value.info, round: utility.as-round(value), ..args)
+    }
+  } else if empty {
+    zero-unit(value.unit, ..args)
+  } else {
+    zero-qty(value.info, value.unit, round: utility.as-round(value), ..args)
+  }
+
+  displayed-value.children.slice(1).join()
+}
+
 #let display-info(value, part: "both", call-args: none) = {
   if call-args != none { value = utility.with-call-args(value, call-args) }
-  // only called for an invalid value: this runs for every displayed result
   if part not in ("both", "value", "error") { assert-option(part, "part", ("both", "value", "error")) }
   if utility.is-undefined(value) {
     return utility.create-result-metadata(value) + text("undefined")
@@ -88,67 +150,7 @@
     value.round = none
     value.args = utility.without-args(value.at("args", default: none), "round")
   }
-  let apply-preferred-units(value, preferred-units) = {
-    if preferred-units == () {
-      return value
-    }
-
-    let use-unit(value, unit, rule) = {
-      value.unit = unit
-      value.args = utility.with-args(value.at("args", default: none), alt: rule.preferred.at("alt", default: auto))
-      value
-    }
-
-    for rule in preferred-units {
-      if rule.match.unit == value.unit {
-        value = use-unit(value, rule.preferred.unit, rule)
-        if rule.factor != none {
-          value = operations.mul((value, utility.normalise-constant(rule.factor)))
-        }
-      } else if not rule.exact-match {
-        let units-dict = units.unit-to-dict(value.unit)
-        let rule-units-dict = units.unit-to-dict(rule.match.unit)
-        if units.contains-unit(units-dict, rule-units-dict) {
-          if rule.factor != none {
-            value = operations.mul((value, utility.normalise-constant(rule.factor)))
-          }
-          value = use-unit(
-            value,
-            units.multiply-unit((value.unit, units.invert-unit(rule.match.unit), rule.preferred.unit)),
-            rule,
-          )
-        } else if units.contains-unit(units-dict, rule-units-dict.map(x => -x)) {
-          value.unit = units.multiply-unit((value.unit, rule.match.unit, units.invert-unit(rule.preferred.unit)))
-          if rule.factor != none {
-            value = operations.div(value, utility.normalise-constant(rule.factor))
-          }
-        }
-      }
-    }
-    return value
-  }
-  let result = context {
-    let value = value
-    if units.unit-of(value) != none {
-      value = apply-preferred-units(value, utility.zcalc-state.get().preferred-units)
-    }
-    let empty = value.info.int == "" and value.info.frac == ""
-    if not empty { value = select-part(value, part, num-state.get()) }
-    let args = value.at("args", default: ())
-    let displayed-value = if units.unit-of(value) == none {
-      if empty {
-        zero-num(round: utility.as-round(value), ..args)
-      } else {
-        zero-num(value.info, round: utility.as-round(value), ..args)
-      }
-    } else if empty {
-      zero-unit(value.unit, ..args)
-    } else {
-      zero-qty(value.info, value.unit, round: utility.as-round(value), ..args)
-    }
-
-    displayed-value.children.slice(1).join()
-  }
+  let result = context show-info(value, part)
 
   utility.create-result-metadata(part-metadata(value, part))
   result

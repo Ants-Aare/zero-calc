@@ -1,4 +1,3 @@
-// zero's functions, not zero itself (see utility.typ)
 #import "../../zero/src/zero.typ": (
   impl.parsing.parse-numeral, impl.units.prefix-exponents, impl.units.split-unit-prefix, impl.utility.normalize-micro,
 )
@@ -133,7 +132,6 @@
 #let pow(base, exponent) = {
   if any-undefined(base, exponent) { return undefined-result("pow", (base, exponent)) }
   let exponent-uncertainty = as-uncertainty(exponent)
-  // (messages that are built with repr/+ are only built when they are needed: assert would build them on every call)
   if not units.is-unitless(exponent) {
     panic("pow: exponent must not carry a unit: " + repr(units.unit-of(exponent)))
   }
@@ -336,7 +334,6 @@
 
 #let apply-prefix(value, unit, in-numerator) = {
   let unit-name = unit.at(0)
-  // only prefixes of units that are converted are split off; kg is a base unit with a prefix
   let parts = if unit-name not in units.base-si-units { split-unit-prefix(unit-name) }
   let prefix = if parts != none and parts.first() != "" {
     let base = parts.last()
@@ -479,8 +476,6 @@
   return result
 }
 
-/// A value from `utility.read-value` in the unit `target` (unchanged if it
-/// has no unit, there is no target or it is already in that unit).
 #let to-unit(value, target) = {
   if value.unit == none or target == none or units.equal(value.unit, target) { return value }
   let converted = convert-units(value.data, target)

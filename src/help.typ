@@ -5,7 +5,6 @@
   import "zero-calc.typ" as zcalc
 
   let scope = dictionary(zero) + (zcalc: zcalc)
-  // the documented namespaces and the files (next to this one) whose doc comments they show, "" is `zcalc` itself
   let namespaces = (
     "display": ("display.typ",),
     "equation": ("equation.typ",),
@@ -118,7 +117,6 @@
   /// -> str
   ..args,
 ) = {
-  // every call gets its own labels, so help can be called more than once in a document
   let calls = counter("zcalc-help")
   [#calls.step()#context help-impl(str(calls.get().first()), ..args)]
 }

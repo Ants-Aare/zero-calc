@@ -37,7 +37,6 @@
   "g": (unit: (numerator: (("kg", "1"),), denominator: ()), factor: "1e-3"),
 )
 
-/// The unit of a value (none without one).
 #let unit-of(value) = value.at("unit", default: none)
 
 #let is-unitless(value) = {
@@ -45,13 +44,9 @@
   unit == none or (unit.numerator == () and unit.denominator == ())
 }
 
-/// Reads a unit: `zi.m`, `zi.m()`, `zi.declare("mol L^-1")`, a string like
-/// `"mol L^-1"`, a zero quantity or zcalc result (its unit) or a unit dictionary.
-/// `none` and `auto` give none.
 #let resolve-unit(unit) = {
-  // imported here and not for the module: it would make every function using `units` slower (see utility.typ)
-  import "../../zero/src/zero.typ": impl.utility.retrieve-metadata, zi.declare as declare-unit
   if unit in (none, auto) { return none }
+  import "../../zero/src/zero.typ": impl.utility.retrieve-metadata, zi.declare as declare-unit
   if type(unit) == function { unit = unit() }
   if type(unit) == str { unit = declare-unit(unit)() }
   if type(unit) == content { unit = retrieve-metadata(unit) }
@@ -59,7 +54,6 @@
   if "numerator" in unit { unit } else { unit-of(unit) }
 }
 
-// (name, signed exponent) of every unit component: the numerators of all units, then their denominators
 #let signed-exponents(units) = {
   units = units.filter(x => x != none)
   (
@@ -68,7 +62,6 @@
   ).join(default: ())
 }
 
-// the summed exponent of every unit name
 #let sum-exponents(pairs) = {
   let sum = (:)
   for (name, exponent) in pairs {
@@ -77,19 +70,16 @@
   sum
 }
 
-/// A unit as a dictionary of unit names and signed exponents, e.g. `(m: 1.0, s: -2.0)`.
 #let unit-to-dict(unit) = {
   if unit == none { return (:) }
   let exponents = (
     unit.numerator.to-dict().map(x => float(x)) + unit.denominator.to-dict().map(x => -float(x))
   )
-  // only a unit name that appears more than once needs its exponents summed
   if exponents.len() == unit.numerator.len() + unit.denominator.len() { exponents } else {
     sum-exponents(signed-exponents((unit,)))
   }
 }
 
-/// The unit of a dictionary from `unit-to-dict` (none if every exponent is zero).
 #let dict-to-unit(exponents) = if exponents.values().all(x => x == 0) { none } else {
   (
     numerator: exponents.filter(x => x > 0).map(x => str(x)).pairs(),
@@ -106,7 +96,6 @@
 
 #let invert-unit(unit) = if unit != none { (numerator: unit.denominator, denominator: unit.numerator) }
 
-/// The unit raised to `exponent` (`1 / n` for the n-th root).
 #let pow-unit(unit, exponent) = if unit != none { dict-to-unit(unit-to-dict(unit).map(x => x * exponent)) }
 
 #let contains-unit(unit, rule) = {

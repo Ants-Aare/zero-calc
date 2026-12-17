@@ -1,5 +1,3 @@
-// Only the functions of zero, not zero itself: a module holding all of zero
-// makes every function using this module noticeably slower.
 #import "../../zero/src/zero.typ": (
   impl.parsing.decompose-unsigned-float-numeral, impl.parsing.parse-numeral, impl.rounding.count-leading-zeros,
   impl.rounding.get-rounding-digit, impl.utility.info-to-float, impl.utility.info-to-uncertainty,
@@ -294,7 +292,6 @@
 #let merge-args(terms, unit: none) = {
   let named = (:)
   for term in terms.rev() {
-    // an operand's rounding never applies to the result, its alt text only with the same unit
     let dropped = if units.equal(units.unit-of(term), unit) { ("round",) } else { ("round", "alt") }
     named += without-args(term.at("args", default: none), ..dropped).named()
   }
@@ -372,8 +369,10 @@
   data
 }
 
+#let numeric-start = regex("^[-+−]?(\\d+([.,]\\d*)?|[.,]\\d+)")
+
 /// Whether a string starts like a number ("1.2", "-3,5", "2.5+-0.1", ...).
-#let looks-numeric(s) = s.trim().match(regex("^[-+−]?(\\d+([.,]\\d*)?|[.,]\\d+)")) != none
+#let looks-numeric(s) = s.trim().match(numeric-start) != none
 
 /// Reads a number, a string like "1.2+-0.1", a zero number or quantity or a
 /// zcalc result as `(float, uncertainty, unit, data)`, where `data` is the
