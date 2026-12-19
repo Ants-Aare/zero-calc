@@ -167,9 +167,14 @@
   display-info(value, part: "error")
 }
 
+#let method-operations = (
+  "add", "sub", "neg", "abs", "mul", "div", "pow", "root", "log", "sin", "cos", "tan", "asin", "acos", "atan",
+)
+
 #let expands(value, depth, frozen) = {
   let free = frozen and not value.at("boundary", default: false)
-  value.at("source", default: none) != none and (free or depth == none or depth > 0)
+  let source = value.at("source", default: none)
+  source != none and source.head in method-operations and (free or depth == none or depth > 0)
 }
 
 #let method-options(show-error, depth, frozen, product, fraction, show-units, exponential) = {
